@@ -2,7 +2,40 @@
 
 Changes on main are previews until a tag and release notes are published. [Roadmap](ROADMAP.md)
 
-## Unreleased · Two-pass comparison
+## Unreleased · SSD chat
+
+- Download a single reviewed Qwen starter with resume, SHA-256 verification and no silent overwrite.
+- Opt in to running a trusted llama-server from Library, chat and stop the managed child.
+
+### Drive check
+
+- Compare a private inventory JSON (up to 16 MiB) against the full scan in the browser. Review missing, resized and added paths, including warnings for skipped entries.
+- Try a simulated drive move with no weights installed. Matching paths and lengths do not verify contents.
+
+## 0.2.3 · Portable library
+
+- Scan Models by relative path, inspect file sizes and filter eight formats.
+- Keep manual chat snapshots beside the app with --portable.
+- Try a clearly labeled sample collection offline.
+
+## 0.2.2 · System checks and saved chats
+
+- System and doctor show local CPU, RAM, graphics names and missing resources.
+- Save a conversation manually, reopen a copy after a restart or remove it from SQLite.
+
+## 0.2.1 · Streaming chat
+
+- Stream Ollama and local v1 text into the browser. Stop discards the partial turn and keeps the draft.
+- Switch between in-memory conversations, delete chats or export their contents as JSON.
+- Send with Enter and insert a line with Shift+Enter.
+
+## 0.2.0 · Local web interface
+
+- Explore the measured reference and run paired Ollama benchmarks from the browser.
+- Select a local model and chat with an optional UTF-8 file.
+- Launch with Start.cmd or python gui.py. No extra runtime dependencies.
+
+## 0.1.0 · Two-pass comparison
 
 - Try `python noxforge.py demo` with bundled synthetic data. No model or server required.
 - Compare matching Protocol 1 reports in reverse thread order. Validate counters, report changes and flag inconclusive runs.
