@@ -1,0 +1,49 @@
+"""Exercise the actual launcher from a moved ZIP with no Python on PATH."""
+import http.client
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+from urllib.parse import urlsplit
+import zipfile
+
+
+def check(folder, expected):
+    env = dict(os.environ, PATH=os.path.join(os.environ["SystemRoot"], "System32"))
+    proc = subprocess.Popen([os.environ["COMSPEC"], "/d", "/c", "Start-SSD.cmd --no-browser"],
+                            cwd=folder, env=env, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.PIPE, text=True)
+    try:
+        line = proc.stdout.readline()
+        if not line.startswith("Open locally: "):
+            raise RuntimeError("Launcher did not start")
+        url = urlsplit(line.split()[-1])
+        assert url.hostname == "127.0.0.1" and url.fragment
+        client = http.client.HTTPConnection(url.netloc, timeout=15)
+        client.request("GET", "/")
+        assert b"hostRam" in client.getresponse().read()
+        for op in ("reference", "inventory"):
+            client.request("POST", "/api", json.dumps({"op": op}),
+                           {"Origin": "http://" + url.netloc, "X-Session": url.fragment,
+                            "Content-Type": "application/json"})
+            response = client.getresponse()
+            assert response.status == 200
+            data = json.loads(response.read())
+        assert data["portable"] and (folder / "Workspace").is_dir()
+        assert [f["path"] for f in data["files"]] == expected
+        client.close()
+    finally:
+        if proc.poll() is None:
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], check=True)
+        proc.wait(timeout=10)
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp) / "SSD test"
+    with zipfile.ZipFile("NoxForge-Windows-x64.zip") as archive:
+        archive.extractall(root)
+    check(root, [])
+    (root / "Models" / "example.gguf").write_bytes(b"fixture")
+    moved = root.rename(root.with_name("Moved SSD"))
+    check(moved, ["example.gguf"])
