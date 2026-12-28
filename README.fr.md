@@ -57,9 +57,13 @@ Sous Windows, chaque GPU matériel détecté par DXGI affiche séparément sa m�
 
 ### Choisir un GGUF avec AutoFit
 
-Dans **Library → Run from SSD**, clique sur **Select largest within budget** pour sélectionner le plus gros fichier qui respecte le budget estimé. Tu peux aussi choisir un autre fichier et lire sa marge. **Launch & chat** reste une action séparée.
+Dans **Library → Run from SSD**, clique sur **Select largest in RAM budget** pour sélectionner le plus gros fichier qui respecte le budget estimé. Tu peux aussi choisir un autre fichier et lire sa marge. **Launch & chat** reste une action séparée.
 
-Pour le contexte de 2 048 tokens du lanceur, AutoFit compare la RAM disponible au poids du fichier augmenté du plus grand de ces deux montants, 2 Gio ou 20 % du poids. Avec 8 Gio disponibles, un GGUF de 5 Gio laisse une marge estimée de 1 Gio. Cette règle approximative ignore le déchargement GPU. La consommation réelle dépend notamment du cache et de l’architecture. La taille ne prédit ni la qualité ni la compatibilité. Si la RAM disponible est inconnue, le choix reste manuel.
+Pour le contexte de 2 048 tokens du lanceur, AutoFit compare la RAM disponible au poids du fichier augmenté du plus grand de ces deux montants, 2 Gio ou 20 % du poids. Avec 8 Gio disponibles, un GGUF de 5 Gio laisse une marge estimée de 1 Gio. La consommation réelle dépend notamment du cache et de l’architecture. La taille ne prédit ni la qualité ni la compatibilité. Si la RAM disponible est inconnue, le choix reste manuel.
+
+**Select largest hybrid candidate** propose un essai CPU + GPU si le modèle dépasse le budget RAM seul. Pour un fichier de 18 Gio avec 16 Gio de RAM disponibles, il faudrait déplacer environ 5,6 Gio de poids vers le GPU selon cette règle. Avec 8 Gio dédiés, AutoFit en prévoit au maximum 6,4 pour les poids. C’est une estimation, pas une mesure de la VRAM libre. La mémoire partagée et les autres GPU ne sont jamais additionnés.
+
+[Runtime Manager](PORTABLE.md#runtime-manager) permet de choisir une version de llama.cpp autorisée au démarrage et le nombre de couches GPU.
 
 ## Test facultatif en ligne de commande · quatre ou huit threads ?
 

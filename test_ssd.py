@@ -106,6 +106,21 @@ class TransferTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "llama-server"):
             ssd.Runtime().start(self.root, "Chat/" + ssd.FILE)
 
+    def test_runtime_choices(self):
+        engine = ssd.Runtime()
+        engine.binary = Path("cpu/llama-server")
+        gpu = Path("vulkan/llama-server")
+        engine.alternatives.append(gpu)
+        self.assertEqual(engine.launch_args(0, None), (engine.binary, []))
+        self.assertEqual(engine.launch_args(1, 12), (gpu, ["-ngl", "12"]))
+        self.assertEqual(engine.launch_args(0, 0), (engine.binary, ["-ngl", "0"]))
+        for index in (-1, 2, True, "other/llama-server"):
+            with self.assertRaises(ValueError):
+                engine.launch_args(index, None)
+        for layers in (True, -1, 1000, 3.5, "--port"):
+            with self.assertRaises(ValueError):
+                engine.launch_args(1, layers)
+
     def test_port_in_use(self):
         engine = ssd.Runtime()
         engine.binary = Path("llama-server")

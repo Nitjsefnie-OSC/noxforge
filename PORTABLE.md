@@ -47,7 +47,7 @@ On Linux or macOS use `python3 gui.py --portable --llama-server "/path/to/llama-
 
 - **Get Qwen2.5 0.5B** requests public [publisher metadata](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) from Hugging Face. Confirm the revision, Apache-2.0 license, exact byte count and target before transferring. The single starter is [Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/blob/main/qwen2.5-0.5b-instruct-q4_k_m.gguf). No token, account, model upload or network request at app startup is needed for this feature.
 - Retry the same button to resume from Models/Chat on a trusted writable drive. A server ignoring Range restarts the partial transfer. A verified SHA-256 is required before publication. Leave other programs and other NoxForge instances out of that directory during the transfer. If verification fails, move the .part file out of Models manually before retrying. Do not load it.
-- **Launch & chat** runs a single trusted standalone GGUF on 127.0.0.1 port 8080 with 2048 tokens of context. It checks a fresh server alias before opening chat. The GGUF header check alone cannot certify user-supplied weights. Hardware offload uses runtime defaults. Multi-file models and external projectors are unsupported. No remote or shared-host use. Other local processes may access this server.
+- **Launch & chat** runs a single trusted standalone GGUF on 127.0.0.1 port 8080 with 2048 tokens of context. It checks a fresh server alias before opening chat. The GGUF header check alone cannot certify user-supplied weights. Hardware offload uses runtime defaults unless you set GPU layers. Multi-file models and external projectors are unsupported. No remote or shared-host use. Other local processes may access this server.
 - **Library → Stop SSD server** stops only the child started by this session. Closing the tab leaves the server running. Use Ctrl+C in the terminal before ejecting the SSD. A saved chat references an ephemeral server alias, so start a fresh chat after restarting the runtime.
 - The [Linux CPU browser test](https://github.com/rafael12g/noxforge/actions/runs/51801755194) interrupts the download, renames the application folder, resumes with HTTP 206 and verifies chat and shutdown. It uses a temporary folder, without physical USB media.
 
@@ -64,3 +64,23 @@ Décompresse les deux archives dans un nouveau dossier. Garde runtime/ à côté
 ```bat
 Start-SSD.cmd --llama-server "D:\Engines\llama-server.exe"
 ```
+
+## Runtime Manager
+
+[Official llama.cpp builds / Versions officielles](https://github.com/ggml-org/llama.cpp/releases)
+
+Extract each trusted build with its libraries into a separate folder. Pass one or more paths at startup. Example for the portable Windows ZIP, from Command Prompt in the app folder:
+
+Décompresse chaque version de confiance avec ses bibliothèques dans son propre dossier. Exemple pour le ZIP Windows portable, depuis l’invite de commandes ouverte dans le dossier de l’application :
+
+```bat
+Start-SSD.cmd --llama-server "Engines\Vulkan\llama-server.exe" --llama-server "Engines\CPU\llama-server.exe"
+```
+
+Choose the build in Library. Leave GPU layers blank for runtime defaults, set 0 to disable layer offload or enter a positive integer for the maximum layers to offload. Stop the server before switching. Check the terminal for actual placement. No build is downloaded automatically.
+
+Choisis la version dans Library. Laisse GPU layers vide pour garder les réglages du moteur, indique 0 pour désactiver le déchargement des couches ou un entier positif pour plafonner leur nombre. Arrête le serveur avant de changer de version. Vérifie la répartition réelle dans le terminal. Le téléchargement des moteurs reste manuel.
+
+AutoFit reserves the larger of 1 GiB and 20% of the largest adapter’s dedicated capacity. This is a scenario only. Layer sizes, cache placement, other programs and driver support affect actual usage.
+
+AutoFit réserve le plus grand de ces deux montants sur la carte qui a le plus de mémoire dédiée, 1 Gio ou 20 % de sa capacité. La taille des couches, le cache, les applications ouvertes et les pilotes influencent le résultat réel.

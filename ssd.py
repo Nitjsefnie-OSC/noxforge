@@ -169,6 +169,7 @@ class Runtime:
         self.binary = self.child = self.alias = None
         self.lock = threading.Lock()
         self.closed = False
+        self.alternatives = []
 
     def close(self):
         with self.lock:
@@ -188,22 +189,38 @@ class Runtime:
                     self.child.wait()
             self.child = self.alias = None
 
-    def start(self, root, relative, port=8080):
+    def binaries(self):
+        return [self.binary, *self.alternatives] if self.binary else []
+
+    def launch_args(self, runtime, layers):
+        builds = self.binaries()
+        if type(runtime) is not int or not 0 <= runtime < len(builds):
+            raise ValueError("Choose a trusted runtime configured at startup.")
+        if layers is not None and (type(layers) is not int or not 0 <= layers <= 999):
+            raise ValueError("GPU layers must be an integer from 0 to 999.")
+        return builds[runtime], [] if layers is None else ["-ngl", str(layers)]
+
+    def start(self, root, relative, port=8080, *, runtime=0, layers=None):
         with self.lock:
             if self.closed or not self.binary:
                 raise ValueError("Start gui.py with --llama-server PATH first.")
             if self.child and self.child.poll() is None:
                 raise ValueError("Stop the current SSD model first.")
+            binary, extra = self.launch_args(runtime, layers)
             path = model_file(root, relative)
             with socket.socket() as probe:
+                # A stopped server may leave TIME_WAIT sockets on Linux.
+                # A live listener still blocks this bind. Windows reuse differs.
+                if sys.platform.startswith("linux"):
+                    probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                 try:
                     probe.bind(("127.0.0.1", port))
                 except OSError:
                     raise ValueError("Port occupied. Existing server left untouched.") from None
             self.alias = "ssd-" + secrets.token_hex(8)
-            self.child = subprocess.Popen([str(self.binary), "-m", str(path), "--host",
-                "127.0.0.1", "--port", str(port), "--alias", self.alias, "-c", "2048"],
-                cwd=self.binary.parent, stdin=subprocess.DEVNULL)
+            self.child = subprocess.Popen([str(binary), "-m", str(path), "--host",
+                "127.0.0.1", "--port", str(port), "--alias", self.alias, "-c", "2048", *extra],
+                cwd=binary.parent, stdin=subprocess.DEVNULL)
             child, alias = self.child, self.alias
         try:
             deadline = time.monotonic() + 180
