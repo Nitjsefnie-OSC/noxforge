@@ -26,7 +26,11 @@ class RuntimePackages(unittest.TestCase):
 
     def fixture(self, name="bin/llama-server.exe"):
         with zipfile.ZipFile(self.archive, "w") as z:
-            z.writestr(name, b"fixture")
+            z.writestr(name.replace("\\\\", "/"), b"fixture")
+        # Windows ZipInfo normalizes backslashes on write. Preserve raw names for this test.
+        if "\\" in name:
+            encoded = name.encode()
+            self.archive.write_bytes(self.archive.read_bytes().replace(encoded.replace(b"\\", b"/"), encoded))
         data = self.archive.read_bytes()
         engines.PACKAGES["CPU"] = [("build.zip", hashlib.sha256(data).hexdigest())]
         return data
@@ -68,9 +72,10 @@ class RuntimePackages(unittest.TestCase):
 
     def test_unsafe_members(self):
         for name in ("../llama-server.exe", "C:/bad", "/absolute", "bin\\bad", "NUL"):
-            self.fixture(name)
-            with self.assertRaisesRegex(ValueError, "Unsafe"):
-                self.manager.install(self.root, "CPU", True)
+            with self.subTest(name=name):
+                self.fixture(name)
+                with self.assertRaisesRegex(ValueError, "Unsafe"):
+                    self.manager.install(self.root, "CPU", True)
 
     def test_reject_arbitrary_package(self):
         with self.assertRaises(ValueError):

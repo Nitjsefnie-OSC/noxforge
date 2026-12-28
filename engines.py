@@ -85,7 +85,7 @@ def unpack(stream, dest):
         space(dest, total)
         for item in archive.infolist():
             parts = item.filename.rstrip("/").split("/")
-            if (any(p in ("", ".", "..") or p.endswith((" ", "."))
+            if (item.orig_filename != item.filename or any(p in ("", ".", "..") or p.endswith((" ", "."))
                     or ":" in p or "\\" in p or PureWindowsPath(p).is_reserved()
                     for p in parts) or stat.S_ISLNK(item.external_attr >> 16)):
                 raise ValueError("Unsafe runtime archive entry.")
