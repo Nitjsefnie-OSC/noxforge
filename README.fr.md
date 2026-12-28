@@ -6,6 +6,8 @@
 
 **[Essayer en ligne sans installation](https://rafael12g.github.io/noxforge/?lang=fr)** · **[Télécharger NoxForge](https://github.com/rafael12g/noxforge/archive/refs/heads/main.zip)** · Version de développement · [Guide SSD](PORTABLE.md#français) · [English](README.md) · [Feuille de route](ROADMAP.md#français)
 
+**[Contribuer sans GPU](https://github.com/rafael12g/noxforge/issues/19)** · [Vérifier une copie avec SHA-256](https://github.com/rafael12g/noxforge/issues/20) · [★ Soutenir NoxForge sur GitHub](https://github.com/rafael12g/noxforge)
+
 [![Démo fictive · comparer les deux SSD](media/drive-check.svg)](https://rafael12g.github.io/noxforge/?lang=fr)
 
 Inventorie huit formats dont GGUF, Safetensors et ONNX sur ton SSD externe. Compare les chemins et les tailles hors ligne, puis lance un GGUF avec llama.cpp. [Démo hors ligne](docs/index.html) dans le ZIP.
@@ -49,7 +51,9 @@ Dans **Library**, clique sur **Get Qwen2.5 0.5B** et confirme le téléchargemen
 
 ### Combien de RAM reste-t-il sur ce PC ?
 
-Dans **Library**, relance le scan pour actualiser la RAM disponible et totale sous Windows et Linux. Sous macOS, seule la RAM totale est indiquée. `unknown` signale une mesure indisponible. Ces chiffres restent hors de l’inventaire exporté. Ils ne mesurent ni la VRAM ni la mémoire nécessaire au modèle et à son contexte.
+Dans **Library**, relance le scan pour actualiser la RAM disponible et totale sous Windows et Linux. Sous macOS, seule la RAM totale est indiquée. `unknown` signale une mesure indisponible. Ces chiffres restent hors de l’inventaire exporté.
+
+Sous Windows, chaque GPU matériel détecté par DXGI affiche séparément sa mémoire dédiée et sa capacité de mémoire partagée. Sous Linux, la VRAM apparaît si le pilote expose `mem_info_vram_total`. Sinon, y compris sur macOS, la valeur reste inconnue. La mémoire partagée utilise la RAM du PC. Ne l’ajoute pas à la VRAM. Ces capacités ne mesurent pas la mémoire libre et ne garantissent pas le lancement d’un modèle.
 
 ## Test facultatif en ligne de commande · quatre ou huit threads ?
 
@@ -117,7 +121,7 @@ Tu peux retirer `--file README.fr.md` pour discuter sans pièce jointe. Tape `/q
 | Priorité | Objectif |
 |---|---|
 | Aujourd’hui | Bibliothèque portable, chat, comparaison de mesures et catalogue consultable avec `py noxforge.py catalog vision` |
-| Prochaine étape | Élargir le catalogue vérifié et distinguer mémoire GPU dédiée et partagée |
+| Prochaine étape | Élargir le catalogue vérifié et identifier les moteurs locaux compatibles |
 | Ensuite | Optimiser les réglages CPU/GPU, prendre en charge les PDF et les images |
 | À terme | Recherche documentaire hors ligne, profils communautaires et outils multimédias |
 

@@ -9,6 +9,7 @@ from pathlib import Path
 
 import noxforge as nx
 import local_tools
+import gpu_memory
 import portable
 import ssd
 import argparse
@@ -90,6 +91,7 @@ def dispatch(data):
         return True
     if op == "inventory":
         report = portable.inventory(ROOT / "Models")
+        report["gpus"] = gpu_memory.snapshot()
         report["ram"] = local_tools.host_memory()
         report["portable"] = local_tools.DATABASE == ROOT / "Workspace" / "chats.sqlite3"
         report["launcher"] = str(ENGINE.binary) if ENGINE.binary else None
