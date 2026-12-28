@@ -37,7 +37,7 @@ L’inventaire indique les fichiers présents. Il ne vérifie ni la compatibilit
 
 ## GGUF
 
-From the extracted folder, pass your own trusted binary at startup. The browser cannot supply an executable. Recheck the path on each host. Keep downloaded runtimes and their libraries in a trusted directory.
+On Windows x64, see [Runtime Manager](#runtime-manager). For manual setup, pass your own trusted binary at startup. The browser cannot supply an executable. Recheck the path on each host. Keep downloaded runtimes and their libraries in a trusted directory.
 
 ```powershell
 py -3 gui.py --portable --llama-server "C:\IA\llama.cpp\llama-server.exe"
@@ -67,6 +67,18 @@ Start-SSD.cmd --llama-server "D:\Engines\llama-server.exe"
 
 ## Runtime Manager
 
+### Windows x64
+
+**Library → Run from SSD → Prepare runtime**. Choose CPU for the first check, Vulkan with a compatible driver (including Intel Arc), or CUDA 12.4 for compatible NVIDIA hardware. Confirm to fetch the [b13678 archives](https://github.com/ggml-org/llama.cpp/attestations/86098722) from GitHub. CUDA includes a separate runtime ZIP. No administrator access or global installation is needed. Stop any running SSD server before switching.
+
+**Hors ligne / Offline** · Keep Engines/b13678 with Models and Workspace. After moving the drive, prepare the cached build again. NoxForge verifies the SHA-256 and extracts a fresh session copy. Keep enough space for both. Downloads restart after interruption. If a ZIP fails verification, move it outside the cache before retrying.
+
+Choisis CPU pour un premier essai, Vulkan avec un pilote compatible (dont Intel Arc), ou CUDA 12.4 avec une carte NVIDIA compatible. Confirme pour télécharger depuis GitHub. CUDA inclut une deuxième archive. Aucune installation globale. Arrête le serveur avant de changer de moteur.
+
+Conserve Engines/b13678 avec Models et Workspace. Après déplacement, clique de nouveau sur **Prepare runtime** pour réutiliser le cache hors ligne. NoxForge vérifie chaque empreinte SHA-256 avant d’extraire une copie temporaire. Prévois de la place pour les deux. Un téléchargement interrompu repart de zéro. Si la vérification échoue, déplace le ZIP concerné hors du cache avant de réessayer.
+
+### Manual setup / Configuration manuelle
+
 [Official llama.cpp builds / Versions officielles](https://github.com/ggml-org/llama.cpp/releases)
 
 Extract each trusted build with its libraries into a separate folder. Pass one or more paths at startup. Example for the portable Windows ZIP, from Command Prompt in the app folder:
@@ -79,7 +91,7 @@ Start-SSD.cmd --llama-server "Engines\Vulkan\llama-server.exe" --llama-server "E
 
 Choose the build in Library. Leave GPU layers blank for runtime defaults, set 0 to disable layer offload or enter a positive integer for the maximum layers to offload. Stop the server before switching. Check the terminal for actual placement. No build is downloaded automatically.
 
-Choisis la version dans Library. Laisse GPU layers vide pour garder les réglages du moteur, indique 0 pour désactiver le déchargement des couches ou un entier positif pour plafonner leur nombre. Arrête le serveur avant de changer de version. Vérifie la répartition réelle dans le terminal. Le téléchargement des moteurs reste manuel.
+Choisis la version dans Library. Laisse GPU layers vide pour garder les réglages du moteur, indique 0 pour désactiver le déchargement des couches ou un entier positif pour plafonner leur nombre. Arrête le serveur avant de changer de version. Vérifie la répartition réelle dans le terminal. Les versions personnalisées restent disponibles avec --llama-server.
 
 AutoFit reserves the larger of 1 GiB and 20% of the largest adapter’s dedicated capacity. This is a scenario only. Layer sizes, cache placement, other programs and driver support affect actual usage.
 

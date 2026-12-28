@@ -36,17 +36,19 @@ def check(folder, expected):
         assert [f["path"] for f in data["files"]] == expected
         assert {item["name"] for item in data["packages"]} == {"CPU", "Vulkan", "CUDA 12.4"}
         if os.environ.get("CHECK_RUNTIME") == "1":
-            client.close()
-            client = http.client.HTTPConnection(url.netloc, timeout=150)
-            plan = data["packages"][0]
-            assert plan["cached"] == bool(expected)
-            client.request("POST", "/api", json.dumps(dict(op="runtime_install", name="CPU",
-                                                           cached=plan["cached"])),
-                           {"Origin": "http://" + url.netloc, "X-Session": url.fragment,
-                            "Content-Type": "application/json"})
-            result = json.loads(client.getresponse().read())
-            assert isinstance(result, str) and Path(result).is_file(), result
-            print("CPU verified", "offline" if expected else "online")
+            for plan in data["packages"]:
+                if plan["name"] not in ("CPU", "Vulkan"):
+                    continue
+                client.close()
+                client = http.client.HTTPConnection(url.netloc, timeout=150)
+                assert plan["cached"] == bool(expected)
+                payload = dict(op="runtime_install", name=plan["name"], cached=plan["cached"])
+                client.request("POST", "/api", json.dumps(payload),
+                               {"Origin": "http://" + url.netloc, "X-Session": url.fragment,
+                                "Content-Type": "application/json"})
+                result = json.loads(client.getresponse().read())
+                assert isinstance(result, str) and Path(result).is_file(), result
+                print(plan["name"], "verified", "offline" if expected else "online")
         client.close()
     finally:
         if proc.poll() is None:

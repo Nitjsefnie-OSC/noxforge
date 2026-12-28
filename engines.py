@@ -160,6 +160,7 @@ class Manager:
             self.lock.release()
 
     def close(self):
-        for temp, _ in self.sessions.values():
-            temp.cleanup()
-        self.sessions.clear()
+        with self.lock:
+            for temp, _ in self.sessions.values():
+                temp.cleanup()
+            self.sessions.clear()
