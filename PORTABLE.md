@@ -4,7 +4,7 @@
 
 ## Set up once
 
-1. Extract the ZIP to a writable folder on a trusted SSD. The host needs Python 3.10+ and a browser. Keep the whole release together.
+1. Extract the ZIP to a writable folder on a trusted SSD. You need a browser. The Windows x64 preview includes Python. The source ZIP requires Python 3.10+. Keep the whole release together.
 2. Run **Start-SSD.cmd** on Windows or `python3 gui.py --portable` from that folder on macOS and Linux. The launcher creates Models and Workspace beside gui.py. Keep the terminal open.
 3. Put your own files in Models. First-level folders Chat, Code, Vision, Audio, Image, Video and Embeddings organize the storage chart. Other names work and appear under Other. Nested paths stay relative.
 4. Choose **Rescan**, filter by file format or filename, and check total bytes. **Try demo** shows fictional data. Return with **My files**.
@@ -15,7 +15,7 @@
 | Start-SSD.cmd or --portable | Models beside gui.py | Workspace/chats.sqlite3 beside gui.py |
 | Start.cmd or plain gui.py | Same folder | ~/.noxforge/chats.sqlite3 |
 
-No automatic migration between databases. Save locally writes unencrypted messages and attached text only after confirmation. The browser may still store downloads and history on the host. A server may keep logs. The data folder is portable even though engines, drivers and Python are host prerequisites.
+No automatic migration between databases. Save locally writes unencrypted messages and attached text only after confirmation. The browser may still store downloads and history on the host. A server may keep logs. The data folder is portable even though engines, drivers are host prerequisites for inference.
 
 ## Move or upgrade
 
@@ -29,7 +29,7 @@ To inspect another folder without moving it, use `python noxforge.py inventory "
 
 ## Français
 
-Extrais l’archive sur un SSD de confiance. Lance **Start-SSD.cmd** ou `python3 gui.py --portable`. Place les poids dans **Models** à côté de gui.py, par exemple dans Models/Chat ou Models/Code. Clique sur **Rescan**. Le bouton **Try demo** permet de tester les filtres sans télécharger d’IA.
+La préversion Windows x64 inclut Python. Pour les sources, installe Python 3.10+ sur le PC. Extrais l’archive sur un SSD de confiance. Lance **Start-SSD.cmd** ou `python3 gui.py --portable`. Place les poids dans **Models** à côté de gui.py, par exemple dans Models/Chat ou Models/Code. Clique sur **Rescan**. Le bouton **Try demo** permet de tester les filtres sans télécharger d’IA.
 
 **Save locally** conserve les conversations choisies en clair dans Workspace/chats.sqlite3. Le lancement classique garde ses propres sauvegardes sur le PC. Aucune copie automatique entre les deux. Arrête le serveur et les moteurs avant d’éjecter le SSD. Après reconnexion, relance en mode portable. Pour une mise à jour, sauvegarde Models et Workspace puis déplace ces dossiers dans la nouvelle installation arrêtée.
 
@@ -52,3 +52,15 @@ On Linux or macOS use `python3 gui.py --portable --llama-server "/path/to/llama-
 - The [Linux CPU browser test](https://github.com/rafael12g/noxforge/actions/runs/51801755194) interrupts the download, renames the application folder, resumes with HTTP 206 and verifies chat and shutdown. It uses a temporary folder, without physical USB media.
 
 En cas de coupure, reclique sur **Get Qwen2.5 0.5B**. Le fichier partiel reste dans Models/Chat. En cas d’erreur SHA-256, déplace le fichier .part hors du dossier avant de recommencer. Utilise uniquement un SSD et des poids de confiance. Fermer l’onglet ne suffit pas pour arrêter le serveur. Utilise **Stop SSD server**, puis Ctrl+C avant de débrancher le disque. Après redémarrage du moteur, ouvre une nouvelle conversation.
+
+## Windows x64 preview / Préversion Windows x64
+
+[GitHub Actions · main](https://github.com/rafael12g/noxforge/actions/workflows/windows-portable.yml?query=branch%3Amain) → latest successful run / dernière exécution réussie → **Artifacts** → **NoxForge-Windows-x64**.
+
+Extract both archives into a new folder. Keep runtime/ beside Start-SSD.cmd. No model or engine is included. For chat, open Command Prompt in the extracted folder and use the command below with your trusted server path. Stop the app before moving the folder. Keep Models/ and Workspace/ when upgrading.
+
+Décompresse les deux archives dans un nouveau dossier. Garde runtime/ à côté de Start-SSD.cmd. Aucun modèle ou moteur n’est inclus. Pour le chat, ouvre l’invite de commandes dans ce dossier et adapte le chemin du serveur de confiance ci-dessous. Arrête l’application avant de déplacer le dossier. Conserve Models/ et Workspace/ lors des mises à jour.
+
+```bat
+Start-SSD.cmd --llama-server "D:\Engines\llama-server.exe"
+```

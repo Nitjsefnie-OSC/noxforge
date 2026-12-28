@@ -4,7 +4,7 @@
 
 **Même taille, trois différences.** Deux SSD affichent 39,2 Go chacun. Pourtant, il manque un modèle, un autre a changé de taille et un troisième a été ajouté.
 
-**[Essayer en ligne sans installation](https://rafael12g.github.io/noxforge/?lang=fr)** · **[Télécharger NoxForge](https://github.com/rafael12g/noxforge/archive/refs/heads/main.zip)** · Version de développement · [Guide SSD](PORTABLE.md#français) · [English](README.md) · [Feuille de route](ROADMAP.md#français)
+**[Essayer en ligne sans installation](https://rafael12g.github.io/noxforge/?lang=fr)** · **[Télécharger les sources](https://github.com/rafael12g/noxforge/archive/refs/heads/main.zip)** · Version de développement · [Guide SSD](PORTABLE.md#français) · [English](README.md) · [Feuille de route](ROADMAP.md#français)
 
 **[Contribuer sans GPU](https://github.com/rafael12g/noxforge/issues/19)** · [Vérifier une copie avec SHA-256](https://github.com/rafael12g/noxforge/issues/20) · [★ Soutenir NoxForge sur GitHub](https://github.com/rafael12g/noxforge)
 
@@ -16,7 +16,7 @@ Inventorie huit formats dont GGUF, Safetensors et ONNX sur ton SSD externe. Comp
 
 ### Essayer sans GPU ni modèle
 
-1. Extrais le ZIP sur ton SSD. Prévois Python 3.10+ et un navigateur sur le PC.
+1. **[Version portable Windows x64 en test](https://github.com/rafael12g/noxforge/actions/workflows/windows-portable.yml?query=branch%3Amain)** · Connecte-toi à GitHub, ouvre la dernière exécution réussie de main et télécharge **NoxForge-Windows-x64** dans Artifacts. Décompresse les deux ZIP successifs sur ton SSD. Python est inclus. Le ZIP des sources nécessite Python 3.10+. Prévois un navigateur dans les deux cas.
 2. Sous Windows, ouvre **Start-SSD.cmd**. Sous Linux ou macOS, lance `python3 gui.py --portable`.
 3. Clique sur **Try demo → Simulate drive move**. Repère le fichier absent, celui qui a changé de taille et le nouveau fichier. Les six modèles de départ sont fictifs.
 

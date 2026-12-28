@@ -212,6 +212,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--portable", action="store_true", help="Place saved snapshots beside the app")
     parser.add_argument("--llama-server", type=Path, help="Trusted local llama-server executable")
+    parser.add_argument("--no-browser", action="store_true", help="Print the local URL without opening it")
     args = parser.parse_args()
     if args.llama_server:
         binary = args.llama_server.resolve(strict=True)
@@ -225,8 +226,9 @@ if __name__ == "__main__":
             raise SystemExit("Use a regular snapshot database.")
     with server() as app:
         url = f"http://{app.host}/#{app.token}"
-        print("Open locally:", url, "\nPress Ctrl+C to stop.")
-        webbrowser.open(url)
+        print("Open locally:", url, "\nPress Ctrl+C to stop.", flush=True)
+        if not args.no_browser:
+            webbrowser.open(url)
         try:
             app.serve_forever()
         except KeyboardInterrupt:
