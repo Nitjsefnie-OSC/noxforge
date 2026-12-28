@@ -30,6 +30,8 @@ def check(folder, expected):
             response = client.getresponse()
             assert response.status == 200
             data = json.loads(response.read())
+            if op == "reference":
+                assert len(data) == 2 and all(r["model"] == "qwen2.5:0.5b" for r in data)
         assert data["portable"] and (folder / "Workspace").is_dir()
         assert [f["path"] for f in data["files"]] == expected
         client.close()

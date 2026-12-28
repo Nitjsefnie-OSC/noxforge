@@ -34,9 +34,16 @@ def build(runtime, output):
             output, "x", compression=zipfile.ZIP_DEFLATED) as target:
         for name in FILES:
             target.write(ROOT / name, name)
-        # Never package a user's results or SSD contents.
-        for side in ("forward", "reverse"):
-            target.write(ROOT / "examples" / f"{side}.json", f"results/{side}.json")
+        # Only the published reference pair may be labelled as recorded data.
+        for side, digest in (
+            ("forward", "3de82566f002f849f2b09fce9cc0af5aca30c7b93eb640f0eb5c3193a170af26"),
+            ("reverse", "cf8cb2987bd876a90d7f5a590e6b079e2945a2f57dc823e28fe40e78d489c9de"),
+        ):
+            name = f"results/{side}.json"
+            data = (ROOT / name).read_bytes().replace(b"\r\n", b"\n")
+            if hashlib.sha256(data).hexdigest() != digest:
+                raise ValueError(f"Unrecognized public reference: {name}")
+            target.writestr(name, data)
         target.writestr("Start-SSD.cmd", LAUNCHER.replace("\n", "\r\n"))
         for name in source.namelist():
             if name == "python314._pth":
