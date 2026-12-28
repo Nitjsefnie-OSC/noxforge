@@ -209,6 +209,10 @@ class Runtime:
             binary, extra = self.launch_args(runtime, layers)
             path = model_file(root, relative)
             with socket.socket() as probe:
+                # A stopped server may leave TIME_WAIT sockets on Linux.
+                # A live listener still blocks this bind. Windows reuse differs.
+                if sys.platform.startswith("linux"):
+                    probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                 try:
                     probe.bind(("127.0.0.1", port))
                 except OSError:

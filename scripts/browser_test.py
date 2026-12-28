@@ -69,6 +69,11 @@ with sync_playwright() as pw:
  p.evaluate("""() => {const e=document.getElementById('gpuLayers');
     e.value='0';e.dispatchEvent(new Event('input'))}""")
  assert p.is_hidden('#hybridPick')
+ p.evaluate("""() => showDrive({files:[],ram:{available:1},gpus:[],launcher:'cpu',
+    runtimes:['cpu','vulkan'],free:1,total:1,skipped:0},false)""")
+ assert p.locator('#runtimeChoice option').count()==2
+ p.select_option('#runtimeChoice','vulkan')
+ assert p.evaluate("!('runtimes' in stock)")
  p.click('#sample')
  assert p.is_hidden('#ssdPanel')
  p.wait_for_selector('#filelist tr')
