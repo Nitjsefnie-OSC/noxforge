@@ -1,5 +1,7 @@
 # NoxForge · Ta bibliothèque IA sur SSD
 
+**Tes modèles restent sur le SSD. Tu choisis sur quelle machine les lancer.** Retrouve ta collection sans télécharger les poids à chaque changement de PC. Avec un serveur llama.cpp compatible, lance un GGUF depuis le disque et discute en local.
+
 **Même taille, trois différences.** Deux SSD affichent 39,2 Go chacun. Pourtant, il manque un modèle, un autre a changé de taille et un troisième a été ajouté.
 
 **[Essayer en ligne sans installation](https://rafael12g.github.io/noxforge/?lang=fr)** · **[Télécharger NoxForge](https://github.com/rafael12g/noxforge/archive/refs/heads/main.zip)** · Version de développement · [Guide SSD](PORTABLE.md#français) · [English](README.md) · [Feuille de route](ROADMAP.md#français)
@@ -44,6 +46,10 @@ Dans **Library**, clique sur **Get Qwen2.5 0.5B** et confirme le téléchargemen
 
 
 <p align="center"><b><a href="README.md">English</a> · <a href="ROADMAP.md#français">Feuille de route</a> · <a href="MODELS.md">Catalogue</a> · <a href="SUPPORT.md">Compatibilité</a> · <a href="CONTRIBUTING.md">Contribuer</a></b></p>
+
+### Combien de RAM reste-t-il sur ce PC ?
+
+Dans **Library**, relance le scan pour actualiser la RAM disponible et totale sous Windows et Linux. Sous macOS, seule la RAM totale est indiquée. `unknown` signale une mesure indisponible. Ces chiffres restent hors de l’inventaire exporté. Ils ne mesurent ni la VRAM ni la mémoire nécessaire au modèle et à son contexte.
 
 ## Test facultatif en ligne de commande · quatre ou huit threads ?
 
@@ -111,7 +117,7 @@ Tu peux retirer `--file README.fr.md` pour discuter sans pièce jointe. Tape `/q
 | Priorité | Objectif |
 |---|---|
 | Aujourd’hui | Bibliothèque portable, chat, comparaison de mesures et catalogue consultable avec `py noxforge.py catalog vision` |
-| Prochaine étape | Élargir le catalogue vérifié et détecter la mémoire disponible |
+| Prochaine étape | Élargir le catalogue vérifié et distinguer mémoire GPU dédiée et partagée |
 | Ensuite | Optimiser les réglages CPU/GPU, prendre en charge les PDF et les images |
 | À terme | Recherche documentaire hors ligne, profils communautaires et outils multimédias |
 
@@ -125,5 +131,11 @@ Si le projet t’aide, clique sur **Star** en haut du dépôt.
 
 <a href="https://github.com/rafael12g"><img src="https://github.com/rafael12g.png?size=80" width="56" alt="rafael12g"></a>
 <a href="https://github.com/zakehowell"><img src="https://github.com/zakehowell.png?size=80" width="56" alt="zakehowell"></a>
+<a href="https://github.com/bhumika-231206"><img src="https://github.com/bhumika-231206.png?size=80" width="56" alt="bhumika-231206"></a>
+<a href="https://github.com/faizmd26"><img src="https://github.com/faizmd26.png?size=80" width="56" alt="faizmd26"></a>
+
+[rafael12g](https://github.com/rafael12g/noxforge/pull/16) · [zakehowell](https://github.com/rafael12g/noxforge/pull/3) · [bhumika-231206](https://github.com/rafael12g/noxforge/pull/6) · [faizmd26](https://github.com/rafael12g/noxforge/pull/15)
+
+Coauteur automatisé · [factory-droid\[bot\]](https://github.com/rafael12g/noxforge/commit/f9da43c0c8473bae6529bbda92dac585d7441bc0)
 
 [GitHub contributors](https://github.com/rafael12g/noxforge/graphs/contributors)

@@ -1,5 +1,7 @@
 # NoxForge · A portable library for local AI
 
+**Keep your models on one SSD. Choose where to run them.** Move between computers without downloading the weights again. With a compatible llama.cpp server, launch a GGUF from the drive and chat locally.
+
 **Same size, three differences.** Both drives show 39.2 GB. One model is missing, another changed size and a third was added.
 
 **[Try Drive Check in your browser](https://rafael12g.github.io/noxforge/?lang=en)** · **[Download NoxForge ZIP](https://github.com/rafael12g/noxforge/archive/refs/heads/main.zip)** · Development build · [SSD guide](PORTABLE.md) · [Français](README.fr.md) · [Roadmap](ROADMAP.md)
@@ -52,6 +54,10 @@ In **Library**, choose **Get Qwen2.5 0.5B** and review the 491 MB download, or s
 <p align="center">
   <b><a href="README.fr.md">Français</a> · <a href="ROADMAP.md">Roadmap</a> · <a href="MODELS.md">Model atlas</a> · <a href="SUPPORT.md">Engine support</a> · <a href="CONTRIBUTING.md">Contribute</a></b>
 </p>
+
+### How much RAM is available on this computer?
+
+Rescan in **Library** to refresh available and total system RAM on Windows and Linux. macOS reports total RAM only. Missing readings show as `unknown`. These values stay out of exported inventories. They do not measure VRAM or predict memory use for a model and its context.
 
 ## Optional CLI benchmark · four threads or eight?
 
@@ -121,7 +127,7 @@ These are four connection profiles across two API formats. CI exercises simulate
 | Horizon | What you will be able to do |
 |---|---|
 | **Now** | Portable inventory, chat, search the [30-category atlas](MODELS.md), measure Ollama and compare two sweeps |
-| **Next** | Expand the verified catalog and detect host memory |
+| **Next** | Expand the verified catalog and identify dedicated and shared GPU memory |
 | **Then** | Compare CPU/GPU configurations, choose a profile in a desktop chat and inspect PDFs and screenshots |
 | **Long term** | Search offline references on the SSD, exchange opt-in hardware profiles and route tasks to specialist tools |
 
@@ -143,5 +149,11 @@ If this helps you, click **Star** at the top of the repository.
 
 <a href="https://github.com/rafael12g"><img src="https://github.com/rafael12g.png?size=80" width="56" alt="rafael12g"></a>
 <a href="https://github.com/zakehowell"><img src="https://github.com/zakehowell.png?size=80" width="56" alt="zakehowell"></a>
+<a href="https://github.com/bhumika-231206"><img src="https://github.com/bhumika-231206.png?size=80" width="56" alt="bhumika-231206"></a>
+<a href="https://github.com/faizmd26"><img src="https://github.com/faizmd26.png?size=80" width="56" alt="faizmd26"></a>
+
+[rafael12g](https://github.com/rafael12g/noxforge/pull/16) · [zakehowell](https://github.com/rafael12g/noxforge/pull/3) · [bhumika-231206](https://github.com/rafael12g/noxforge/pull/6) · [faizmd26](https://github.com/rafael12g/noxforge/pull/15)
+
+Automated co-author · [factory-droid\[bot\]](https://github.com/rafael12g/noxforge/commit/f9da43c0c8473bae6529bbda92dac585d7441bc0)
 
 [GitHub contributors](https://github.com/rafael12g/noxforge/graphs/contributors)

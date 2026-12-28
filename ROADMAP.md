@@ -10,7 +10,7 @@ The library comes first. Hardware checks and benchmarks help choose how to run e
 |---|---|---|
 | 0.2.3 · Available | Search eight file formats, inspect storage and save optional chats beside the application | Moving the folder preserves relative inventory and a saved test conversation |
 | 0.2.4 · Starter in preview | Import a model from a trusted source with an explicit destination and byte count | Check space, revision, license and digest. Resume interrupted transfers. Keep incomplete files out of the library and never replace existing weights silently |
-| 0.2.5 · Hardware | See RAM, VRAM and backend options on each host | Distinguish shared memory from dedicated memory. Unknown values stay unknown. Keep profiles separate per host |
+| 0.2.5 · Hardware | Library shows a RAM snapshot (macOS total only). Next: VRAM and backend options | Distinguish shared memory from dedicated memory. Unknown values stay unknown. Keep profiles separate per host |
 | 0.3 · Extend single-file launch | Select a GGUF, inspect the proposed runtime and start an approved local engine | Handle spaces and changed drive letters. Pass arguments without a shell. Confirm model identity, handle missing shards and stop only processes started by NoxForge |
 | 0.4 · Everyday use | Connect the library to chat, profiles and packaged desktop launchers | Start from a clean supported PC, switch models and restore the previous settings after failure |
 | 0.5 · Multimodal | Ask questions about screenshots and PDFs | Identify a detail in a real image and cite the correct page with a smaller fallback model |
@@ -26,7 +26,7 @@ Planning targets carry no deadline. Distributed inference, multi-agent cooperati
 
 - **0.2.3 disponible** — inventaire par chemins relatifs, filtres, espace disque et conversations sauvegardées au choix sur le SSD. Cette version utilise un moteur externe.
 - **0.2.4** — premier modèle Qwen en préversion. Étendre le catalogue et télécharger avec contrôle de la licence, de la taille et de l’empreinte. Reprendre après interruption sans écraser un fichier existant.
-- **0.2.5** — identifier les moteurs et la mémoire disponible par machine. Distinguer VRAM dédiée et mémoire partagée.
+- **0.2.5** — la bibliothèque affiche la RAM au dernier scan (total uniquement sur macOS). Prochaine étape : identifier les moteurs et la mémoire GPU. Distinguer VRAM dédiée et mémoire partagée.
 - **0.3** — sélectionner un GGUF, vérifier ses dépendances et lancer un moteur autorisé. Tester les chemins avec espaces, les changements de lecteur et les fichiers manquants.
 - **0.4** — relier bibliothèque, profils et chat, puis simplifier le lancement sur un PC neuf.
 - **0.5–0.6** — analyser images et PDF, indexer les sources choisies et retrouver un passage cité sans Internet après déplacement du disque.
