@@ -25,9 +25,14 @@
 <div class="row"><h2>Run from SSD</h2><div class="controls">
 <button id="starter">Get Qwen2.5 0.5B · 491 MB</button>
 <button id="halt" hidden>Stop SSD server</button></div></div>
+<div class="row"><strong>AutoFit · RAM estimate</strong><button id="fitPick" hidden>Select largest within budget</button></div>
+<p class="sub" id="fitSummary" style="overflow-wrap:anywhere"></p>
+<details class="sub"><summary>How the estimate works</summary>
+At 2,048 tokens we allow the file size plus the larger of 2 GiB and 20% of file size for cache and runtime overhead. This rough rule uses available RAM only. It cannot verify model type, quality, actual cache size or GPU offload. Only launch trusted chat models.</details>
 <p class="sub" id="engineHint"></p>
 <div class="controls"><select id="weights" aria-label="Standalone GGUF" style="max-width:100%;min-width:0;flex:1"></select>
 <button class="accent" id="launch">Launch &amp; chat</button></div>
+<p class="sub" id="fitDetail" role="status" style="overflow-wrap:anywhere"></p>
 <p id="transfer" role="status" style="overflow-wrap:anywhere"></p>
 </div>
 <div class="panel"><div class="row"><h2>Storage by collection</h2><span class="tag" id="scope"></span></div>
@@ -403,7 +408,7 @@ $('starter').onclick=()=>ssdTask(async status=>{
   }catch{}
  },1200);
  try{await api({op:'starter_install',plan})}finally{active=false;clearInterval(timer)}
- await scan();$('weights').value=plan.path.slice(7);
+ await scan();$('weights').value=plan.path.slice(7);$('weights').dispatchEvent(new Event('change'));
  status.textContent='Verified · '+plan.path;
 });
 $('launch').onclick=()=>ssdTask(async status=>{
@@ -417,10 +422,48 @@ $('launch').onclick=()=>ssdTask(async status=>{
 $('halt').onclick=()=>ssdTask(async status=>{
  await api({op:'ssd_stop'});status.textContent='SSD server stopped.';
 });
+// RAM-only screening at the launcher's 2048-token context. Never pool adapters.
+function autoFit(files,available){
+ const known=Number.isSafeInteger(available)&&available>=0;
+ const choices=files.filter(f=>f.format==='GGUF'&&!/-\d+-of-\d+\.gguf$/i.test(f.path)).map(f=>{
+  const reserve=Math.max(2*2**30,Math.ceil(f.size/5));
+  const eligible=f.size>0&&!/(?:^|\/)(?:mmproj|projector|adapter|lora)(?:[-_.]|$)/i.test(f.path);
+  const margin=known&&eligible?available-f.size-reserve:null;
+  return {...f,reserve,margin};
+ });
+ const fits=choices.filter(f=>f.margin!==null&&f.margin>=0).sort((a,b)=>b.size-a.size);
+ return {choices,known,fits};
+}
+function setupAutoFit(files,available,gpus,launcher){
+ const {choices,known,fits}=autoFit(files,available);
+ const select=$('weights'),pick=$('fitPick'),best=fits[0];
+ const gib=n=>(n/2**30).toFixed(2)+' GiB';
+ const cards=(gpus||[]).filter(g=>Number.isSafeInteger(g.dedicated)&&g.dedicated>0);
+ const largest=cards.reduce((a,b)=>!a||a.dedicated<b.dedicated?b:a,null);
+ const label=f=>f.margin===null?'Unrated':f.margin>=0?'Within budget':'Over budget';
+ select.replaceChildren(...choices.map(f=>new Option(label(f)+' · '+f.path,f.path)));
+ pick.hidden=!best;
+ $('fitSummary').textContent=!choices.length?'Add a standalone GGUF to compare memory needs.':
+  !known?'Available RAM unknown. Rescan on a supported host or choose manually.':
+  best?fits.length+' within budget · Largest by file size: '+best.path:
+  'No recommendation. Check the estimates or rescan after freeing RAM.';
+ function explain(){
+  const f=choices[select.selectedIndex];
+  $('launch').disabled=!launcher||!f;
+  $('fitDetail').textContent=!f?'':f.margin===null?
+   (known?'Empty file or possible auxiliary weights. Check the file before launching.':'RAM estimate unavailable.'):
+   label(f)+' · '+gib(f.size)+' file + '+gib(f.reserve)+' reserve · '+
+   gib(Math.abs(f.margin))+(f.margin>=0?' left':' short')+' at last scan.'+
+   (largest?' File alone '+(f.size<=largest.dedicated?'is within':'exceeds')+' the dedicated capacity of '+
+    largest.name+' ('+gib(largest.dedicated)+'). Free VRAM unknown.':'');
+ }
+ select.onchange=explain;
+ pick.onclick=()=>{if(best){select.value=best.path;explain();select.focus()}};
+ explain();
+}
 function showDrive(data,demo){
  $('ssdPanel').hidden=demo;
- $('weights').replaceChildren(...data.files.filter(f=>f.format==='GGUF'&&!/-\d+-of-\d+\.gguf$/i.test(f.path)).map(f=>new Option(f.path,f.path)));
- $('launch').disabled=!data.launcher||!$('weights').value;
+ setupAutoFit(demo?[]:data.files,data.ram?.available,demo?[]:data.gpus,!!data.launcher);
  $('halt').hidden=!data.launcher;
  $('engineHint').textContent=data.launcher?'Choose trusted standalone GGUF weights. Stop the SSD server before switching models.':'For chat, start gui.py with --llama-server PATH. Downloads work without a runtime.';
  const {ram,gpus=[],...drive}=data;
