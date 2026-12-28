@@ -99,3 +99,41 @@ def archive(data):
         if not row:
             raise ValueError("Snapshot no longer exists.")
         return validate(json.loads(row[0]))
+
+
+def host_memory():
+    """Physical RAM snapshot in bytes. Never infer GPU capacity from RAM."""
+    total = available = None
+    try:
+        system = platform.system()
+        if system == "Linux":
+            with open("/proc/meminfo", encoding="ascii") as source:
+                values = {}
+                for line in source:
+                    fields = line.split()
+                    if (len(fields) == 3 and fields[0] in ("MemTotal:", "MemAvailable:")
+                            and fields[2] == "kB" and fields[1].isdigit()):
+                        values[fields[0]] = int(fields[1]) * 1024
+            total = values.get("MemTotal:")
+            available = values.get("MemAvailable:")
+        elif system == "Windows":
+            import ctypes
+
+            class MemoryStatus(ctypes.Structure):
+                _fields_ = [("length", ctypes.c_uint32), ("load", ctypes.c_uint32),
+                            ("total", ctypes.c_uint64), ("available", ctypes.c_uint64),
+                            ("remaining_fields", ctypes.c_uint64 * 5)]
+
+            status = MemoryStatus()
+            status.length = ctypes.sizeof(status)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+                total, available = status.total, status.available
+        elif system == "Darwin":
+            total = int(run("/usr/sbin/sysctl", "-n", "hw.memsize"))
+    except (OSError, ValueError, AttributeError):
+        pass
+    if not total or total < 0:
+        total = available = None
+    elif available is not None and not 0 <= available <= total:
+        available = None
+    return {"total": total, "available": available}

@@ -19,6 +19,7 @@
 <div class="metric"><span>Model files</span><strong id="amount">–</strong><p id="kinds"></p><svg id="coil" viewBox="0 0 160 160" style="position:absolute;width:135px;right:-20px;bottom:-17px;opacity:.5"></svg></div>
 <div class="metric"><span>Library size</span><strong id="weight">–</strong><p>Logical file sizes</p></div>
 <div class="metric"><span>Free space</span><strong id="space">–</strong><p id="capacity"></p></div></div>
+<p class="sub" id="hostRam" aria-live="polite"></p>
 <div class="panel" id="ssdPanel">
 <div class="row"><h2>Run from SSD</h2><div class="controls">
 <button id="starter">Get Qwen2.5 0.5B · 491 MB</button>
@@ -421,7 +422,10 @@ function showDrive(data,demo){
  $('launch').disabled=!data.launcher||!$('weights').value;
  $('halt').hidden=!data.launcher;
  $('engineHint').textContent=data.launcher?'Choose trusted standalone GGUF weights. Stop the SSD server before switching models.':'For chat, start gui.py with --llama-server PATH. Downloads work without a runtime.';
- stock=data;demoMode=demo;resetCheck();
+ const {ram,...drive}=data;
+ const gib=n=>n==null?'unknown':(n/2**30).toFixed(1)+' GiB';
+ $('hostRam').textContent=demo?'': 'System RAM · '+gib(ram?.available)+' available / '+gib(ram?.total)+' total · At last scan. GPU memory and model compatibility are separate.';
+ stock=drive;demoMode=demo;resetCheck();
  const totals=new Map(),files=data.files,total=files.reduce((t,r)=>t+r.size,0);
  for(const r of files)totals.set(r.group,(totals.get(r.group)||0)+r.size);
  $('scope').textContent=demo?'ILLUSTRATIVE DEMO':portableMode?'PORTABLE':'LOCAL';

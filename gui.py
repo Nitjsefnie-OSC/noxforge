@@ -90,6 +90,7 @@ def dispatch(data):
         return True
     if op == "inventory":
         report = portable.inventory(ROOT / "Models")
+        report["ram"] = local_tools.host_memory()
         report["portable"] = local_tools.DATABASE == ROOT / "Workspace" / "chats.sqlite3"
         report["launcher"] = str(ENGINE.binary) if ENGINE.binary else None
         return report
