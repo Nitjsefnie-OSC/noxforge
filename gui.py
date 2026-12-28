@@ -12,11 +12,13 @@ import local_tools
 import gpu_memory
 import portable
 import ssd
+import engines
 import argparse
 
 ROOT = Path(__file__).resolve().parent
 LOCK = threading.Lock()
 ENGINE = ssd.Runtime()
+PACKAGES = engines.Manager()
 RECEIVED = 0
 
 
@@ -81,6 +83,14 @@ def dispatch(data):
             return ssd.install(ROOT / "Models", data["plan"], progress)
         except (OSError, http.client.HTTPException) as exc:
             raise ValueError("Check SSD permissions, free space and Hugging Face connectivity. Retry to resume.") from exc
+    if op == "runtime_install":
+        binary = PACKAGES.install(ROOT, data["name"], data["cached"])
+        with ENGINE.lock:
+            if not ENGINE.binary:
+                ENGINE.binary = binary
+            elif binary not in ENGINE.binaries():
+                ENGINE.alternatives.append(binary)
+        return str(binary)
     if op == "ssd_run":
         try:
             return ENGINE.start(ROOT / "Models", data["path"], runtime=data.get("runtime", 0),
@@ -92,6 +102,7 @@ def dispatch(data):
         return True
     if op == "inventory":
         report = portable.inventory(ROOT / "Models")
+        report["packages"] = PACKAGES.catalog(ROOT)
         report["gpus"] = gpu_memory.snapshot()
         report["ram"] = local_tools.host_memory()
         report["portable"] = local_tools.DATABASE == ROOT / "Workspace" / "chats.sqlite3"
@@ -241,3 +252,4 @@ if __name__ == "__main__":
             pass
         finally:
             ENGINE.close()
+            PACKAGES.close()

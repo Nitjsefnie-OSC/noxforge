@@ -34,6 +34,19 @@ def check(folder, expected):
                 assert len(data) == 2 and all(r["model"] == "qwen2.5:0.5b" for r in data)
         assert data["portable"] and (folder / "Workspace").is_dir()
         assert [f["path"] for f in data["files"]] == expected
+        assert {item["name"] for item in data["packages"]} == {"CPU", "Vulkan", "CUDA 12.4"}
+        if os.environ.get("CHECK_RUNTIME") == "1":
+            client.close()
+            client = http.client.HTTPConnection(url.netloc, timeout=150)
+            plan = data["packages"][0]
+            assert plan["cached"] == bool(expected)
+            client.request("POST", "/api", json.dumps(dict(op="runtime_install", name="CPU",
+                                                           cached=plan["cached"])),
+                           {"Origin": "http://" + url.netloc, "X-Session": url.fragment,
+                            "Content-Type": "application/json"})
+            result = json.loads(client.getresponse().read())
+            assert isinstance(result, str) and Path(result).is_file(), result
+            print("CPU verified", "offline" if expected else "online")
         client.close()
     finally:
         if proc.poll() is None:
