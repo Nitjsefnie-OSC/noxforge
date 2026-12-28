@@ -56,6 +56,19 @@ with sync_playwright() as pw:
  assert p.is_disabled('#launch')
  p.select_option('#weights','small.gguf')
  assert '5.00 GiB left' in p.inner_text('#fitDetail')
+ p.evaluate("""() => setupAutoFit(
+   [{format:'GGUF',path:'small.gguf',size:2**30},
+    {format:'GGUF',path:'32B.gguf',size:18*2**30},
+    {format:'GGUF',path:'too-big.gguf',size:22*2**30}],
+   16*2**30,[{name:'8 GiB',dedicated:8*2**30,shared:32*2**30},
+             {name:'other',dedicated:6*2**30}],true)""")
+ p.click('#hybridPick')
+ assert p.input_value('#weights')=='32B.gguf'
+ assert '5.60 GiB' in p.inner_text('#fitDetail')
+ assert '6.40 GiB' in p.inner_text('#hybridHint')
+ p.evaluate("""() => {const e=document.getElementById('gpuLayers');
+    e.value='0';e.dispatchEvent(new Event('input'))}""")
+ assert p.is_hidden('#hybridPick')
  p.click('#sample')
  assert p.is_hidden('#ssdPanel')
  p.wait_for_selector('#filelist tr')
@@ -72,6 +85,7 @@ with sync_playwright() as pw:
  p.once('dialog',lambda d:d.accept())
  with p.expect_download() as exported:p.click('#manifest')
  baseline=exported.value.path()
+ assert not {'runtimes','launcher','ram','gpus'}.intersection(json.loads(baseline.read_text()))
  (folder/'missing.gguf').unlink()
  (folder/'resize.gguf').write_bytes(b'new size')
  (folder/'added.onnx').touch()

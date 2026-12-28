@@ -83,7 +83,8 @@ def dispatch(data):
             raise ValueError("Check SSD permissions, free space and Hugging Face connectivity. Retry to resume.") from exc
     if op == "ssd_run":
         try:
-            return ENGINE.start(ROOT / "Models", data["path"])
+            return ENGINE.start(ROOT / "Models", data["path"], runtime=data.get("runtime", 0),
+                                layers=data.get("layers"))
         except OSError as exc:
             raise ValueError("Cannot open model or launch llama-server. Check paths and permissions.") from exc
     if op == "ssd_stop":
@@ -95,6 +96,7 @@ def dispatch(data):
         report["ram"] = local_tools.host_memory()
         report["portable"] = local_tools.DATABASE == ROOT / "Workspace" / "chats.sqlite3"
         report["launcher"] = str(ENGINE.binary) if ENGINE.binary else None
+        report["runtimes"] = [str(p) for p in ENGINE.binaries()]
         return report
     if op == "doctor":
         return local_tools.doctor()
@@ -211,14 +213,18 @@ def server():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--portable", action="store_true", help="Place saved snapshots beside the app")
-    parser.add_argument("--llama-server", type=Path, help="Trusted local llama-server executable")
+    parser.add_argument("--llama-server", type=Path, action="append", default=[],
+                        help="Trusted local llama-server executable (repeat for multiple builds)")
     parser.add_argument("--no-browser", action="store_true", help="Print the local URL without opening it")
     args = parser.parse_args()
-    if args.llama_server:
-        binary = args.llama_server.resolve(strict=True)
+    for candidate in args.llama_server:
+        binary = candidate.resolve(strict=True)
         if not binary.is_file() or binary.name.lower() not in ("llama-server", "llama-server.exe"):
             parser.error("Choose a trusted llama-server or llama-server.exe")
-        ENGINE.binary = binary
+        if not ENGINE.binary:
+            ENGINE.binary = binary
+        elif binary not in ENGINE.binaries():
+            ENGINE.alternatives.append(binary)
     if args.portable:
         portable.initialize(ROOT)
         local_tools.DATABASE = ROOT / "Workspace" / "chats.sqlite3"

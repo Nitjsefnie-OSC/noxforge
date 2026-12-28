@@ -65,9 +65,13 @@ On Windows, each hardware adapter reported by DXGI shows dedicated video memory 
 
 ### Choose a GGUF with AutoFit
 
-In **Library → Run from SSD**, click **Select largest within budget** to select the largest file within the estimated RAM budget. You can also choose any listed file to see its margin. **Launch & chat** remains a separate action.
+In **Library → Run from SSD**, click **Select largest in RAM budget** to select the largest file within the estimated RAM budget. You can also choose any listed file to see its margin. **Launch & chat** remains a separate action.
 
-For the launcher's 2,048-token context, AutoFit compares available RAM against file size plus the greater of 2 GiB and 20% of file size. With 8 GiB available, a 5 GiB GGUF leaves an estimated 1 GiB margin. This heuristic ignores GPU offload. Actual cache and runtime requirements vary by architecture. File size predicts neither quality nor compatibility. If available RAM is unknown, selection stays manual.
+For the launcher's 2,048-token context, AutoFit compares available RAM against file size plus the greater of 2 GiB and 20% of file size. With 8 GiB available, a 5 GiB GGUF leaves an estimated 1 GiB margin. Actual cache and runtime requirements vary by architecture. File size predicts neither quality nor compatibility. If available RAM is unknown, selection stays manual.
+
+**Select largest hybrid candidate** suggests a CPU + GPU trial when a file exceeds the RAM-only budget. For an 18 GiB file with 16 GiB available RAM, this heuristic requires moving about 5.6 GiB of weights to the GPU. An 8 GiB card contributes at most 6.4 GiB to this estimate. Free VRAM is unknown. Shared memory and multiple cards are never added together.
+
+[Runtime Manager](PORTABLE.md#runtime-manager) lets you choose a startup-approved llama.cpp build and GPU layer count.
 
 ## Optional CLI benchmark · four threads or eight?
 

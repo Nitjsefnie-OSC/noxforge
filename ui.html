@@ -25,10 +25,18 @@
 <div class="row"><h2>Run from SSD</h2><div class="controls">
 <button id="starter">Get Qwen2.5 0.5B · 491 MB</button>
 <button id="halt" hidden>Stop SSD server</button></div></div>
-<div class="row"><strong>AutoFit · RAM estimate</strong><button id="fitPick" hidden>Select largest within budget</button></div>
+<div class="row"><strong>AutoFit · RAM &amp; hybrid</strong><button id="fitPick" hidden>Select largest in RAM budget</button></div>
 <p class="sub" id="fitSummary" style="overflow-wrap:anywhere"></p>
 <details class="sub"><summary>How the estimate works</summary>
-At 2,048 tokens we allow the file size plus the larger of 2 GiB and 20% of file size for cache and runtime overhead. This rough rule uses available RAM only. It cannot verify model type, quality, actual cache size or GPU offload. Only launch trusted chat models.</details>
+At 2,048 tokens we allow the file size plus the larger of 2 GiB and 20% of file size for cache and runtime overhead. For a hybrid trial we reserve the larger of 1 GiB and 20% of one GPU's dedicated capacity. The remaining VRAM is a hypothetical weight budget, not measured free space. Shared memory is excluded. It cannot verify model type, quality, actual cache size or GPU offload. Only launch trusted chat models.</details>
+<button id="hybridPick" hidden>Select largest hybrid candidate</button>
+<p id="hybridHint" class="sub"></p>
+<div class="controls" id="runtimePanel">
+<label for="runtimeChoice">Runtime Manager</label>
+<select id="runtimeChoice" style="min-width:0;max-width:100%;flex:1"></select>
+<label for="gpuLayers">GPU layers</label>
+<input id="gpuLayers" type="number" min="0" max="999" step="1" placeholder="Default" style="width:100px">
+</div>
 <p class="sub" id="engineHint"></p>
 <div class="controls"><select id="weights" aria-label="Standalone GGUF" style="max-width:100%;min-width:0;flex:1"></select>
 <button class="accent" id="launch">Launch &amp; chat</button></div>
@@ -412,17 +420,21 @@ $('starter').onclick=()=>ssdTask(async status=>{
  status.textContent='Verified · '+plan.path;
 });
 $('launch').onclick=()=>ssdTask(async status=>{
- const path=$('weights').value;
- if(!path||!stock.launcher||!confirm('Start '+stock.launcher+' on 127.0.0.1:8080 with 2048 tokens?\nModels/'+path))return;
+ const path=$('weights').value,runtime=$('runtimeChoice').selectedIndex;
+ const field=$('gpuLayers');
+ if(!field.reportValidity())return;
+ const layers=field.value===''?null:field.valueAsNumber;
+ const binary=$('runtimeChoice').value;
+ if(!path||!binary||!confirm('Start '+binary+' · GPU layers: '+(layers??'default')+' on 127.0.0.1:8080 with 2048 tokens?\nModels/'+path))return;
  status.textContent='Loading weights…';
- const model=await api({op:'ssd_run',path});
+ const model=await api({op:'ssd_run',path,runtime,layers});
  status.textContent='Running · '+path;
  selected={engine:'llama.cpp',model};reset();
 });
 $('halt').onclick=()=>ssdTask(async status=>{
  await api({op:'ssd_stop'});status.textContent='SSD server stopped.';
 });
-// RAM-only screening at the launcher's 2048-token context. Never pool adapters.
+// RAM baseline at the launcher's 2048-token context. Never pool adapters.
 function autoFit(files,available){
  const known=Number.isSafeInteger(available)&&available>=0;
  const choices=files.filter(f=>f.format==='GGUF'&&!/-\d+-of-\d+\.gguf$/i.test(f.path)).map(f=>{
@@ -440,20 +452,40 @@ function setupAutoFit(files,available,gpus,launcher){
  const gib=n=>(n/2**30).toFixed(2)+' GiB';
  const cards=(gpus||[]).filter(g=>Number.isSafeInteger(g.dedicated)&&g.dedicated>0);
  const largest=cards.reduce((a,b)=>!a||a.dedicated<b.dedicated?b:a,null);
- const label=f=>f.margin===null?'Unrated':f.margin>=0?'Within budget':'Over budget';
+ const capacity=largest?.dedicated||0;
+ const budget=Math.max(0,capacity-Math.max(2**30,Math.ceil(capacity/5)));
+ const hybrid=f=>f.margin!==null&&f.margin<0&&-f.margin<=Math.min(budget,f.size);
+ const trials=choices.filter(hybrid).sort((a,b)=>b.size-a.size);
+ const trial=$('hybridPick'),layers=$('gpuLayers');
+ function updateTrial(){
+  const enabled=layers.value===''||layers.valueAsNumber>0;
+  trial.hidden=!enabled||!trials.length;
+  $('hybridHint').textContent=!enabled?'GPU layers set to 0. Hybrid suggestions paused.':
+   !trials.length?'':trials.length+' hybrid candidate(s) · Up to '+gib(budget)+' for weights on '+largest.name+
+    ' (estimate). Requires compatible GPU support. Check free VRAM and server logs.';
+ }
+ trial.onclick=()=>{if(trials.length){select.value=trials[0].path;explain();select.focus()}};
+ layers.oninput=()=>{
+  updateTrial();
+  choices.forEach((f,i)=>{select.options[i].textContent=label(f)+' · '+f.path});
+  explain();
+ };
+ updateTrial();
+ const label=f=>f.margin===null?'Unrated':f.margin>=0?'Within budget':hybrid(f)&&(layers.value===''||layers.valueAsNumber>0)?'Hybrid trial':'Over estimated budget';
  select.replaceChildren(...choices.map(f=>new Option(label(f)+' · '+f.path,f.path)));
  pick.hidden=!best;
  $('fitSummary').textContent=!choices.length?'Add a standalone GGUF to compare memory needs.':
   !known?'Available RAM unknown. Rescan on a supported host or choose manually.':
   best?fits.length+' within budget · Largest by file size: '+best.path:
-  'No recommendation. Check the estimates or rescan after freeing RAM.';
+  'No RAM-only match. Rescan after freeing RAM or check hybrid options.';
  function explain(){
   const f=choices[select.selectedIndex];
   $('launch').disabled=!launcher||!f;
   $('fitDetail').textContent=!f?'':f.margin===null?
    (known?'Empty file or possible auxiliary weights. Check the file before launching.':'RAM estimate unavailable.'):
    label(f)+' · '+gib(f.size)+' file + '+gib(f.reserve)+' reserve · '+
-   gib(Math.abs(f.margin))+(f.margin>=0?' left':' short')+' at last scan.'+
+   gib(Math.abs(f.margin))+(f.margin>=0?' left':' short')+' in RAM at last scan.'+
+   (hybrid(f)&&(layers.value===''||layers.valueAsNumber>0)?' Would need to move at least '+gib(-f.margin)+' of weights to GPU.':'')+
    (largest?' File alone '+(f.size<=largest.dedicated?'is within':'exceeds')+' the dedicated capacity of '+
     largest.name+' ('+gib(largest.dedicated)+'). Free VRAM unknown.':'');
  }
@@ -463,10 +495,15 @@ function setupAutoFit(files,available,gpus,launcher){
 }
 function showDrive(data,demo){
  $('ssdPanel').hidden=demo;
+ if(!data.launcher)$('gpuLayers').value='';
  setupAutoFit(demo?[]:data.files,data.ram?.available,demo?[]:data.gpus,!!data.launcher);
  $('halt').hidden=!data.launcher;
- $('engineHint').textContent=data.launcher?'Choose trusted standalone GGUF weights. Stop the SSD server before switching models.':'For chat, start gui.py with --llama-server PATH. Downloads work without a runtime.';
- const {ram,gpus=[],...drive}=data;
+ $('engineHint').textContent=data.launcher?'Choose trusted standalone GGUF weights. Stop before switching. GPU layers: blank = runtime default, 0 = no layer offload.':'For chat, start gui.py with --llama-server PATH. Downloads work without a runtime.';
+ const {ram,gpus=[],runtimes=[],...drive}=data;
+ const menu=$('runtimeChoice'),previous=menu.value;
+ menu.replaceChildren(...runtimes.map(path=>new Option(path,path)));
+ if(runtimes.includes(previous))menu.value=previous;
+ $('runtimePanel').hidden=!runtimes.length;
  const gib=n=>n==null?'unknown':(n/2**30).toFixed(1)+' GiB';
  $('hostRam').textContent=demo?'': 'System RAM · '+gib(ram?.available)+' available / '+gib(ram?.total)+' total · At last scan. This does not predict model fit.';
  $('gpuMemory').textContent=demo?'':gpus.length?
@@ -504,7 +541,7 @@ $('more').onclick=()=>{limit+=100;filterFiles()};
 $('manifest').onclick=()=>{
  if(!stock||!confirm('Download inventory including relative file names?'))return;
  const a=document.createElement('a');a.download='noxforge-inventory.json';
- a.href=URL.createObjectURL(new Blob([JSON.stringify({demo:demoMode,...stock,launcher:undefined},null,2)],{type:'application/json'}));
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({demo:demoMode,...stock,launcher:undefined,runtimes:undefined},null,2)],{type:'application/json'}));
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 };
 $('coil').innerHTML=$('swirl').innerHTML;
