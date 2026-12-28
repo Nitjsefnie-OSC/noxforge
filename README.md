@@ -2,7 +2,7 @@
 
 **Keep your models on one SSD. Choose where to run them.** Move between computers without downloading the weights again. With a compatible llama.cpp server, launch a GGUF from the drive and chat locally.
 
-**Same size, three differences.** Both drives show 39.2 GB. One model is missing, another changed size and a third was added.
+**An 18 GiB GGUF on an 8 GiB GPU?** [Try the RAM and VRAM calculator](https://rafael12g.github.io/noxforge/?lang=en#fit=18,16,8), adjust the three numbers and share your estimate. No installation or sign-in.
 
 **[Try Drive Check in your browser](https://rafael12g.github.io/noxforge/?lang=en)** · **[Download source ZIP](https://github.com/rafael12g/noxforge/archive/refs/heads/main.zip)** · Development build · [SSD guide](PORTABLE.md) · [Français](README.fr.md) · [Roadmap](ROADMAP.md)
 
@@ -25,6 +25,14 @@ Index eight formats including GGUF, Safetensors and ONNX on an external SSD. Com
 ### Run a model from the drive
 
 **Windows x64** · Open **Start-SSD.cmd → Library → Run from SSD**. Pick CPU, Vulkan or CUDA 12.4 and click **Prepare runtime**. Check the confirmation before downloading. The [verified archives](PORTABLE.md#runtime-manager) stay on your drive for offline reuse. Preparing a runtime does not launch a server.
+
+### Model Hub · check a model before downloading
+
+1. Open **Library → Model Hub**, search public Hugging Face repositories and choose Chat or Code as the SSD destination.
+2. Choose a publisher, click **List files**, then filter by quantization (e.g. Q4_K_M) or size in GiB. AutoFit estimates memory needs before transfer.
+3. Check the source and license in **Model card**, then click **Review download**. Repeat with the same file to resume after interruption.
+
+Search terms go to Hugging Face. Only standalone root GGUFs with size and SHA-256 are listed. The digest verifies the transfer. It does not establish trust in the publisher. Downloads never launch a model.
 
 **Manual setup on any platform** · From the extracted folder, point NoxForge at a trusted [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) server. Replace the example path.
 

@@ -285,7 +285,9 @@ def hub_files(repo, group):
     if not isinstance(license_id, str) or not re.fullmatch(r"[\w.+-]{1,80}", license_id):
         license_id = "See model card"
     plans = []
-    for row in meta.get("siblings", []):
+    for row in meta.get("siblings") or []:
+        if not isinstance(row, dict) or not isinstance(row.get("lfs"), dict):
+            continue
         name, size = row.get("rfilename"), row.get("size")
         sha = (row.get("lfs") or {}).get("sha256")
         if (not isinstance(name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,144}\.gguf", name, re.I | re.ASCII)

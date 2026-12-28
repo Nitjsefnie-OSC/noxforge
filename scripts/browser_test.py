@@ -229,11 +229,17 @@ with sync_playwright() as pw:
  demo.click('#run')
  assert 'Différences' not in demo.inner_text('#result')
  demo.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:async url=>window.copied=url}})")
+ assert '5,60 Gio' in demo.inner_text('#fitOutput')
+ demo.fill('#ram','24')
+ assert '2,40 Gio' in demo.inner_text('#fitOutput')
+ demo.click('#copyFit')
+ assert demo.evaluate('window.copied')=='https://rafael12g.github.io/noxforge/?lang=fr#fit=18,24,8'
  demo.click('#share')
  assert demo.evaluate('window.copied')=='https://rafael12g.github.io/noxforge/?lang=fr'
  demo.set_viewport_size({'width':360,'height':800})
- demo.goto((source/'docs/index.html').as_uri()+'?lang=fr')
+ demo.goto((source/'docs/index.html').as_uri()+'?lang=fr#fit=18,16,0')
  assert demo.locator('html').get_attribute('lang')=='fr'
+ assert 'dépassé' in demo.inner_text('#fitOutput')
  demo.click('#run')
  assert demo.inner_text('#result')=='Différences · 3'
  assert demo.evaluate('document.body.scrollWidth')<=360

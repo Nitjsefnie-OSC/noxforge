@@ -27,3 +27,7 @@ With --portable the snapshot database is Workspace/chats.sqlite3 beside gui.py i
 ## Runtime downloads
 
 On Windows x64, Prepare runtime can contact GitHub for a fixed list of llama.cpp archives after confirmation. The server accepts a package name only, verifies pinned SHA-256 digests and extracts into a new session directory on a trusted writable drive. Verification checks archive identity, not driver compatibility. Protect the entire application folder from untrusted writers. Launching the local server remains a separate decision.
+
+## Public model search
+
+Model Hub sends search terms, repository IDs and selected download requests to Hugging Face. No authentication tokens are required. Results are third-party content. Review each publisher and model card. The app checks the selected revision, path, byte count and SHA-256 against public metadata, then checks the transfer digest and GGUF magic before publishing a file. This is not a safety review. Partial downloads remain under Models. Use a trusted writable drive and only one writer at a time.
