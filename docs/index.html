@@ -60,6 +60,7 @@ footer{padding-top:24px}footer p{max-width:570px;font-size:14px}
 <output id="fitOutput" aria-live="polite"></output>
 <p id="fitNote"></p>
 <div class="actions"><button id="copyFit" class="primary"></button>
+<a id="fitFeedback" href="https://github.com/rafael12g/noxforge/issues/27" rel="noreferrer"></a>
 <a id="starFit" href="https://github.com/rafael12g/noxforge"></a>
 <a id="windows" href="https://github.com/rafael12g/noxforge/actions/workflows/windows-portable.yml?query=branch%3Amain">Windows x64 ↗</a></div>
 </section>
@@ -94,6 +95,7 @@ function calc(){
  el('fileLabel').textContent=tr('GGUF size · GiB','Taille du GGUF · Gio');
  el('ramLabel').textContent=tr('Available RAM · GiB','RAM disponible · Gio');
  el('gpuLabel').textContent=tr('Dedicated VRAM · GiB','VRAM dédiée · Gio');
+ el('fitFeedback').textContent=tr('Did the estimate match your test?', 'L’estimation correspond à ton essai ?');
  el('starFit').textContent=tr('★ Star NoxForge on GitHub','★ Soutenir NoxForge sur GitHub');
  el('copyFit').textContent=tr('Copy my estimate link','Copier le lien de mon estimation');
  el('fitNote').textContent=tr('Estimate at 2,048 tokens. Reserve max(2 GiB, 20% of file size) in RAM and max(1 GiB, 20% of one GPU) in VRAM. Exclude shared memory. Free VRAM and speed are unknown. The link includes only these values and language.','Estimation à 2 048 tokens. Réserve en RAM le maximum entre 2 Gio et 20 % du fichier, et en VRAM le maximum entre 1 Gio et 20 % d’une seule carte. Mémoire partagée exclue. VRAM libre et débit inconnus. Le lien contient seulement ces valeurs et la langue.');
