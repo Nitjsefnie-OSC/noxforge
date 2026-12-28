@@ -63,6 +63,12 @@ Rescan in **Library** to refresh available and total system RAM on Windows and L
 
 On Windows, each hardware adapter reported by DXGI shows dedicated video memory and shared system memory separately. Linux shows VRAM where the driver exposes `mem_info_vram_total`. Unsupported readings, including macOS, stay unknown. Shared memory uses system RAM. Do not add it to VRAM. Capacities do not predict free memory or model fit.
 
+### Choose a GGUF with AutoFit
+
+In **Library → Run from SSD**, click **Select largest within budget** to select the largest file within the estimated RAM budget. You can also choose any listed file to see its margin. **Launch & chat** remains a separate action.
+
+For the launcher's 2,048-token context, AutoFit compares available RAM against file size plus the greater of 2 GiB and 20% of file size. With 8 GiB available, a 5 GiB GGUF leaves an estimated 1 GiB margin. This heuristic ignores GPU offload. Actual cache and runtime requirements vary by architecture. File size predicts neither quality nor compatibility. If available RAM is unknown, selection stays manual.
+
 ## Optional CLI benchmark · four threads or eight?
 
 NoxForge is a free Python toolkit for local AI. Run a model with several thread counts, reverse the order and find out whether the same setting still leads. Turn the result into a Markdown table you can share without publishing your raw report.

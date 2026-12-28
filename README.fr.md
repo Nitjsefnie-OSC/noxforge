@@ -55,6 +55,12 @@ Dans **Library**, relance le scan pour actualiser la RAM disponible et totale so
 
 Sous Windows, chaque GPU matériel détecté par DXGI affiche séparément sa mémoire dédiée et sa capacité de mémoire partagée. Sous Linux, la VRAM apparaît si le pilote expose `mem_info_vram_total`. Sinon, y compris sur macOS, la valeur reste inconnue. La mémoire partagée utilise la RAM du PC. Ne l’ajoute pas à la VRAM. Ces capacités ne mesurent pas la mémoire libre et ne garantissent pas le lancement d’un modèle.
 
+### Choisir un GGUF avec AutoFit
+
+Dans **Library → Run from SSD**, clique sur **Select largest within budget** pour sélectionner le plus gros fichier qui respecte le budget estimé. Tu peux aussi choisir un autre fichier et lire sa marge. **Launch & chat** reste une action séparée.
+
+Pour le contexte de 2 048 tokens du lanceur, AutoFit compare la RAM disponible au poids du fichier augmenté du plus grand de ces deux montants, 2 Gio ou 20 % du poids. Avec 8 Gio disponibles, un GGUF de 5 Gio laisse une marge estimée de 1 Gio. Cette règle approximative ignore le déchargement GPU. La consommation réelle dépend notamment du cache et de l’architecture. La taille ne prédit ni la qualité ni la compatibilité. Si la RAM disponible est inconnue, le choix reste manuel.
+
 ## Test facultatif en ligne de commande · quatre ou huit threads ?
 
 NoxForge te permet de tester plusieurs réglages sur ton PC et de vérifier si le même réglage reste en tête quand tu inverses l’ordre des essais. Tu peux aussi discuter avec un modèle local et lui joindre un fichier texte.

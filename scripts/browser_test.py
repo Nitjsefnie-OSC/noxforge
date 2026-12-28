@@ -36,7 +36,28 @@ with sync_playwright() as pw:
  p.on('pageerror',lambda e: print(e))
  p.goto('http://'+srv.host+'/#'+srv.token)
  p.wait_for_selector('#location:has-text("Models/")')
+ # Deterministic capacities, independent of runner hardware.
+ p.evaluate("""() => {
+  const file=(path,n)=>({path,format:'GGUF',size:n*2**30});
+  const files=[file('big.gguf',7),file('exact.gguf',6),file('small.gguf',1),
+               file('part-00001-of-00002.gguf',2),file('mmproj-test.gguf',3),
+               file('zero.gguf',0),{format:'ONNX',path:'x.onnx',size:1}];
+  if(autoFit(files,null).fits.length || autoFit(files,0).fits.length ||
+     autoFit([file('large.gguf',20)],23*2**30).fits.length)throw Error('invalid budget');
+  setupAutoFit(files,8*2**30,[{name:'Test GPU',dedicated:4*2**30,shared:12*2**30}],false);
+ }""")
+ assert p.locator('#weights option').count()==5
+ assert '2 within budget' in p.inner_text('#fitSummary')
+ assert '1.00 GiB short' in p.inner_text('#fitDetail')
+ p.click('#fitPick')
+ assert p.input_value('#weights')=='exact.gguf'
+ assert '0.00 GiB left' in p.inner_text('#fitDetail')
+ assert 'exceeds' in p.inner_text('#fitDetail')
+ assert p.is_disabled('#launch')
+ p.select_option('#weights','small.gguf')
+ assert '5.00 GiB left' in p.inner_text('#fitDetail')
  p.click('#sample')
+ assert p.is_hidden('#ssdPanel')
  p.wait_for_selector('#filelist tr')
  p.screenshot(path='dashboard.png',full_page=True)
  p.click('#compare')
