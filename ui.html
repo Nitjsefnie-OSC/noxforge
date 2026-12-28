@@ -21,6 +21,22 @@
 <div class="metric"><span>Free space</span><strong id="space">–</strong><p id="capacity"></p></div></div>
 <p class="sub" id="hostRam" aria-live="polite"></p>
 <div class="sub" id="gpuMemory" style="white-space:pre-line;overflow-wrap:anywhere"></div>
+<details class="panel" id="hub">
+<summary style="cursor:pointer;font-size:18px;font-weight:bold;color:var(--mint)">Model Hub · Find a GGUF on Hugging Face</summary>
+<p class="sub">Search sends your query to Hugging Face. Public files are not vetted. Review the publisher and license before downloading.</p>
+<form class="controls" id="hubForm">
+<input id="hubQuery" type="search" required maxlength="96" placeholder="Qwen, Gemma, Mistral…" aria-label="Model name" style="min-width:0;flex:1">
+<select id="hubGroup" aria-label="Collection"><option>Chat</option><option>Code</option></select>
+<button class="accent">Search</button></form>
+<div class="controls" style="margin-top:12px"><select id="hubRepo" aria-label="Publisher and repository" style="min-width:0;flex:1"></select>
+<button id="hubBrowse" disabled>List files</button></div>
+<div class="controls" style="margin-top:12px"><input id="hubQuant" placeholder="Filter e.g. Q4_K_M" aria-label="Quantization" style="width:145px">
+<input id="hubMax" type="number" min="0" step="any" placeholder="Max GiB" aria-label="Max GiB" style="width:105px">
+<a id="hubCard" target="_blank" rel="noopener noreferrer" hidden>Model card ↗</a></div>
+<select id="hubFile" aria-label="GGUF file" style="width:100%;margin-top:12px"></select>
+<p class="sub" id="hubEstimate" style="overflow-wrap:anywhere"></p>
+<button id="hubGet" disabled>Review download</button>
+<p id="hubStatus" role="status" style="overflow-wrap:anywhere"></p></details>
 <div class="panel" id="ssdPanel">
 <div class="row"><h2>Run from SSD</h2><div class="controls">
 <button id="starter">Get Qwen2.5 0.5B · 491 MB</button>
@@ -429,8 +445,10 @@ function runtimeMenu(packages){
 }
 $('starter').onclick=()=>ssdTask(async status=>{
  status.textContent='Checking public Hugging Face metadata…';
- const plan=await api({op:'starter_preview'});
- if(!confirm(['Download from Qwen/Qwen2.5-0.5B-Instruct-GGUF on Hugging Face?',
+ await modelDownload(await api({op:'starter_preview'}),status);
+});
+async function modelDownload(plan,status){
+ if(!confirm(['Download from '+(plan.repo||'Qwen/Qwen2.5-0.5B-Instruct-GGUF')+' on Hugging Face?',
   plan.path,plan.size+' bytes · '+plan.license,'Revision '+plan.revision,'SHA-256 '+plan.sha256].join('\n'))){
   status.textContent='Download cancelled.';return
  }
@@ -442,10 +460,10 @@ $('starter').onclick=()=>ssdTask(async status=>{
    if(active)status.textContent=n===plan.size?'Verifying SHA-256…':units(n)+' / '+units(plan.size);
   }catch{}
  },1200);
- try{await api({op:'starter_install',plan})}finally{active=false;clearInterval(timer)}
+ try{await api({op:plan.repo?'hub_install':'starter_install',plan})}finally{active=false;clearInterval(timer)}
  await scan();$('weights').value=plan.path.slice(7);$('weights').dispatchEvent(new Event('change'));
  status.textContent='Verified · '+plan.path;
-});
+}
 $('launch').onclick=()=>ssdTask(async status=>{
  const path=$('weights').value,runtime=$('runtimeChoice').selectedIndex;
  const field=$('gpuLayers');
@@ -473,14 +491,71 @@ function autoFit(files,available){
  const fits=choices.filter(f=>f.margin!==null&&f.margin>=0).sort((a,b)=>b.size-a.size);
  return {choices,known,fits};
 }
-function setupAutoFit(files,available,gpus,launcher){
- const {choices,known,fits}=autoFit(files,available);
- const select=$('weights'),pick=$('fitPick'),best=fits[0];
- const gib=n=>(n/2**30).toFixed(2)+' GiB';
+function gpuBudget(gpus){
  const cards=(gpus||[]).filter(g=>Number.isSafeInteger(g.dedicated)&&g.dedicated>0);
  const largest=cards.reduce((a,b)=>!a||a.dedicated<b.dedicated?b:a,null);
  const capacity=largest?.dedicated||0;
  const budget=Math.max(0,capacity-Math.max(2**30,Math.ceil(capacity/5)));
+ return {largest,budget};
+}
+let hubPlans=[],hubRam,hubGpus=[];
+function selectedPlan(){return hubPlans.find(p=>p.file===$('hubFile').value)}
+function estimateHub(){
+ const p=selectedPlan();
+ $('hubGet').disabled=!p;
+ if(!p){$('hubEstimate').textContent='';return}
+ const {margin}=autoFit([{size:p.size,path:p.file,format:'GGUF'}],hubRam).choices[0];
+ const {budget}=gpuBudget(hubGpus);
+ const verdict=margin===null?'RAM unknown':margin>=0?'Within RAM budget':
+   -margin<=Math.min(budget,p.size)?'Hybrid trial · GPU offload required':'Over estimated budget';
+ $('hubEstimate').textContent='AutoFit · '+verdict+' at 2,048 tokens · '+p.license+' · '+p.path;
+}
+function filterHub(){
+ const q=$('hubQuant').value.trim().toLowerCase(),max=$('hubMax').valueAsNumber;
+ const plans=hubPlans.filter(p=>p.file.toLowerCase().includes(q)&&(!Number.isFinite(max)||p.size<=max*2**30));
+ $('hubFile').replaceChildren(...plans.map(p=>new Option((p.size/2**30).toFixed(2)+' GiB · '+p.file,p.file)));
+ estimateHub();
+ if(hubPlans.length)$('hubStatus').textContent=plans.length+' of '+hubPlans.length+' files match';
+}
+function resetHub(){
+ hubPlans=[];filterHub();$('hubStatus').textContent='';
+ const repo=$('hubRepo').value;
+ $('hubCard').hidden=!repo;$('hubBrowse').disabled=!repo;
+ if(repo)$('hubCard').href='https://huggingface.co/'+repo;
+}
+function hubTask(fn){
+ task(async()=>{
+  const status=$('hubStatus');
+  try{await fn(status)}catch(e){status.textContent=e.message}
+ });
+}
+$('hubForm').onsubmit=e=>{
+ e.preventDefault();
+ hubTask(async status=>{
+  $('hubRepo').replaceChildren();resetHub();
+  status.textContent='Searching…';
+  const repos=await api({op:'hub_search',query:$('hubQuery').value});
+  $('hubRepo').replaceChildren(...repos.map(id=>new Option(id,id)));resetHub();
+  status.textContent=repos.length?'Choose a repository, then List files.':'No public GGUF repositories found.';
+ });
+};
+$('hubRepo').onchange=$('hubGroup').onchange=resetHub;
+$('hubBrowse').onclick=()=>hubTask(async status=>{
+ const repo=$('hubRepo').value,group=$('hubGroup').value;
+ resetHub();status.textContent='Reading file metadata…';
+ const plans=await api({op:'hub_files',repo,group});
+ if(repo!==$('hubRepo').value||group!==$('hubGroup').value)return;
+ hubPlans=plans;filterHub();
+ if(!plans.length)status.textContent='No standalone GGUF at repository root with size and SHA-256.';
+});
+$('hubFile').onchange=estimateHub;
+$('hubQuant').oninput=$('hubMax').oninput=filterHub;
+$('hubGet').onclick=()=>hubTask(status=>modelDownload(selectedPlan(),status));
+function setupAutoFit(files,available,gpus,launcher){
+ const {choices,known,fits}=autoFit(files,available);
+ const select=$('weights'),pick=$('fitPick'),best=fits[0];
+ const gib=n=>(n/2**30).toFixed(2)+' GiB';
+ const {largest,budget}=gpuBudget(gpus);
  const hybrid=f=>f.margin!==null&&f.margin<0&&-f.margin<=Math.min(budget,f.size);
  const trials=choices.filter(hybrid).sort((a,b)=>b.size-a.size);
  const trial=$('hybridPick'),layers=$('gpuLayers');
@@ -521,6 +596,8 @@ function setupAutoFit(files,available,gpus,launcher){
  explain();
 }
 function showDrive(data,demo){
+ $('hub').hidden=demo;
+ hubRam=data.ram?.available;hubGpus=data.gpus||[];estimateHub();
  $('ssdPanel').hidden=demo;
  if(!data.launcher)$('gpuLayers').value='';
  setupAutoFit(demo?[]:data.files,data.ram?.available,demo?[]:data.gpus,!!data.launcher);

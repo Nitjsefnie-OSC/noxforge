@@ -2,7 +2,7 @@
 
 **Tes modèles restent sur le SSD. Tu choisis sur quelle machine les lancer.** Retrouve ta collection sans télécharger les poids à chaque changement de PC. Avec un serveur llama.cpp compatible, lance un GGUF depuis le disque et discute en local.
 
-**Même taille, trois différences.** Deux SSD affichent 39,2 Go chacun. Pourtant, il manque un modèle, un autre a changé de taille et un troisième a été ajouté.
+**Un GGUF de 18 Gio avec 8 Gio de VRAM ?** [Teste ton budget RAM et GPU](https://rafael12g.github.io/noxforge/?lang=fr#fit=18,16,8), ajuste les trois valeurs et partage ton estimation. Sans installation ni compte.
 
 **[Essayer en ligne sans installation](https://rafael12g.github.io/noxforge/?lang=fr)** · **[Télécharger les sources](https://github.com/rafael12g/noxforge/archive/refs/heads/main.zip)** · Version de développement · [Guide SSD](PORTABLE.md#français) · [English](README.md) · [Feuille de route](ROADMAP.md#français)
 
@@ -25,6 +25,14 @@ Inventorie huit formats dont GGUF, Safetensors et ONNX sur ton SSD externe. Comp
 ### Lancer un modèle depuis le SSD
 
 **Windows x64** · Ouvre **Start-SSD.cmd → Library → Run from SSD**. Choisis CPU, Vulkan ou CUDA 12.4, puis clique sur **Prepare runtime**. Vérifie la confirmation avant de télécharger. Les [archives vérifiées](PORTABLE.md#runtime-manager) restent sur le SSD pour une utilisation hors ligne. Le serveur ne démarre qu’après confirmation de **Launch & chat**.
+
+### Model Hub · choisir un modèle avant de le télécharger
+
+1. Dans **Library → Model Hub**, cherche un modèle public sur Hugging Face. Choisis Chat ou Code pour le rangement sur le SSD.
+2. Sélectionne le dépôt, clique sur **List files** et filtre les fichiers par quantification (ex. Q4_K_M) ou taille en Gio. AutoFit estime le budget avant le téléchargement.
+3. Vérifie la source et la licence dans **Model card**, puis clique sur **Review download**. Après une coupure, sélectionne le même fichier et recommence pour reprendre le transfert.
+
+Les recherches sont envoyées à Hugging Face. Seuls les GGUF autonomes à la racine avec taille et empreinte SHA-256 sont proposés. L’empreinte vérifie le transfert. Elle ne garantit pas la fiabilité du modèle. Aucun lancement automatique.
 
 **Configuration manuelle facultative** · Si tu utilises les sources sous Windows, ouvre PowerShell dans le dossier extrait et adapte le chemin du serveur [llama.cpp](https://github.com/ggml-org/llama.cpp/releases).
 

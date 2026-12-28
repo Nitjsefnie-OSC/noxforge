@@ -76,6 +76,15 @@ def dispatch(data):
     op = data["op"]
     if op == "starter_progress":
         return RECEIVED
+    if op in ("hub_search", "hub_files", "hub_install"):
+        try:
+            if op == "hub_search":
+                return ssd.hub_search(data["query"])
+            if op == "hub_files":
+                return ssd.hub_files(data["repo"], data["group"])
+            return ssd.hub_install(ROOT / "Models", data["plan"], progress)
+        except (OSError, http.client.HTTPException) as exc:
+            raise ValueError("Check Hugging Face connectivity, access and SSD space. Retry to resume.") from exc
     if op in ("starter_preview", "starter_install"):
         try:
             if op == "starter_preview":

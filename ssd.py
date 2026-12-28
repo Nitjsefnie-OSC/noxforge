@@ -1,4 +1,4 @@
-"""One reviewed starter model and an opt-in, loopback-only llama.cpp child."""
+"""Public GGUF discovery, a reviewed starter model and an opt-in, loopback-only llama.cpp child."""
 import ctypes
 import errno
 import sys
@@ -15,7 +15,7 @@ import stat
 import subprocess
 import threading
 import time
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import portable
@@ -67,57 +67,64 @@ def install(root, approved, progress=lambda n: None):
         plan = preview()
         if plan != approved:
             raise ValueError("Review updated metadata before downloading.")
-        for folder in (root, root / "Chat"):
-            folder.mkdir(exist_ok=True)
-            if portable.linked(folder.lstat()) or not folder.is_dir():
-                raise ValueError("Use regular model directories.")
-        dest = folder / FILE
-        if os.path.lexists(dest):
-            raise ValueError("Model already exists. No file replaced.")
-        part = folder / (FILE + ".part")
-        offset = regular(part) if os.path.lexists(part) else None
-        size = plan["size"]
-        if (offset or 0) > size:
-            raise ValueError("Oversized partial file. Move it aside before retrying.")
-        if shutil.disk_usage(folder).free < size - (offset or 0):
-            raise ValueError("Not enough free space.")
-        with part.open("r+b" if offset is not None else "x+b") as out:
-            done = offset or 0
-            progress(done)
-            if done < size:
-                url = BASE + REPO + "/resolve/" + plan["revision"] + "/" + FILE
-                with fetch(url, done) as reply:
-                    if reply.status == 206:
-                        if reply.headers.get("Content-Range") != f"bytes {done}-{size-1}/{size}":
-                            raise ValueError("Unexpected resume range.")
-                    elif reply.status == 200:
-                        done = 0
-                        out.truncate(0)
-                    else:
-                        raise ValueError("Unexpected download response.")
-                    out.seek(done)
-                    while done < size:
-                        chunk = reply.read(min(1024 * 1024, size - done))
-                        if not chunk:
-                            raise ValueError("Interrupted. Retry to resume.")
-                        out.write(chunk)
-                        done += len(chunk)
-                        progress(done)
-            out.flush()
-            os.fsync(out.fileno())
-            out.seek(0)
-            digest = hashlib.sha256()
-            for chunk in iter(lambda: out.read(1024 * 1024), b""):
-                digest.update(chunk)
-            if digest.hexdigest() != SHA:
-                raise ValueError("SHA-256 mismatch. Move the .part file aside before retrying.")
-        try:
-            publish(part, dest)
-        except FileExistsError:
-            raise ValueError("Destination now exists. Keeping partial file.") from None
-        except OSError as exc:
-            raise ValueError("Cannot rename safely on this volume. Verified .part retained.") from exc
-        return plan
+        return _transfer(root, plan, progress, REPO, FILE, "Chat", FILE, SHA)
+
+
+def _transfer(root, plan, progress, repo, remote, group, filename, expected):
+    for folder in (root, root / group):
+        folder.mkdir(exist_ok=True)
+        if portable.linked(folder.lstat()) or not folder.is_dir():
+            raise ValueError("Use regular model directories.")
+    dest = folder / filename
+    if os.path.lexists(dest):
+        raise ValueError("Model already exists. No file replaced.")
+    part = folder / (filename + ".part")
+    offset = regular(part) if os.path.lexists(part) else None
+    size = plan["size"]
+    if (offset or 0) > size:
+        raise ValueError("Oversized partial file. Move it aside before retrying.")
+    if shutil.disk_usage(folder).free < size - (offset or 0):
+        raise ValueError("Not enough free space.")
+    with part.open("r+b" if offset is not None else "x+b") as out:
+        done = offset or 0
+        progress(done)
+        if done < size:
+            url = BASE + repo + "/resolve/" + plan["revision"] + "/" + remote
+            with fetch(url, done) as reply:
+                if reply.status == 206:
+                    if reply.headers.get("Content-Range") != f"bytes {done}-{size-1}/{size}":
+                        raise ValueError("Unexpected resume range.")
+                elif reply.status == 200:
+                    done = 0
+                    out.truncate(0)
+                else:
+                    raise ValueError("Unexpected download response.")
+                out.seek(done)
+                while done < size:
+                    chunk = reply.read(min(1024 * 1024, size - done))
+                    if not chunk:
+                        raise ValueError("Interrupted. Retry to resume.")
+                    out.write(chunk)
+                    done += len(chunk)
+                    progress(done)
+        out.flush()
+        os.fsync(out.fileno())
+        out.seek(0)
+        if out.read(4) != b"GGUF":
+            raise ValueError("Invalid GGUF header. Move the .part file aside before retrying.")
+        out.seek(0)
+        digest = hashlib.sha256()
+        for chunk in iter(lambda: out.read(1024 * 1024), b""):
+            digest.update(chunk)
+        if digest.hexdigest() != expected:
+            raise ValueError("SHA-256 mismatch. Move the .part file aside before retrying.")
+    try:
+        publish(part, dest)
+    except FileExistsError:
+        raise ValueError("Destination now exists. Keeping partial file.") from None
+    except OSError as exc:
+        raise ValueError("Cannot rename safely on this volume. Verified .part retained.") from exc
+    return plan
 
 
 def publish(part, dest):
@@ -244,3 +251,62 @@ class Runtime:
         except BaseException:
             self.stop(child)
             raise
+
+
+# Public root-level standalone files only. The client never supplies a URL or destination.
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}/[A-Za-z0-9][A-Za-z0-9_.-]{0,95}")
+
+
+def _metadata(endpoint):
+    with fetch(BASE + "api/models" + endpoint) as response:
+        return json.loads(response.read(4_000_000))
+
+
+def hub_search(query):
+    if not isinstance(query, str) or not 1 <= len(query.strip()) <= 96:
+        raise ValueError("Enter a model name (1–96 characters).")
+    rows = _metadata("?" + urlencode(dict(search=query.strip(), filter="gguf", limit=24,
+                                          sort="downloads", direction=-1)))
+    if not isinstance(rows, list):
+        raise ValueError("Unexpected search response.")
+    return [r["id"] for r in rows if isinstance(r, dict) and isinstance(r.get("id"), str)
+            and _REPO.fullmatch(r["id"]) and not r.get("private") and not r.get("gated")][:24]
+
+
+def hub_files(repo, group):
+    if not isinstance(repo, str) or not _REPO.fullmatch(repo) or group not in ("Chat", "Code"):
+        raise ValueError("Choose a public repository and collection.")
+    meta = _metadata("/" + repo + "?blobs=true")
+    if (not isinstance(meta, dict) or meta.get("id") != repo or meta.get("private")
+            or meta.get("gated") or not re.fullmatch("[a-f0-9]{40}", str(meta.get("sha", "")))):
+        raise ValueError("Public repository revision unavailable.")
+    card = meta.get("cardData")
+    license_id = card.get("license") if isinstance(card, dict) else None
+    if not isinstance(license_id, str) or not re.fullmatch(r"[\w.+-]{1,80}", license_id):
+        license_id = "See model card"
+    plans = []
+    for row in meta.get("siblings") or []:
+        if not isinstance(row, dict) or not isinstance(row.get("lfs"), dict):
+            continue
+        name, size = row.get("rfilename"), row.get("size")
+        sha = (row.get("lfs") or {}).get("sha256")
+        if (not isinstance(name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,144}\.gguf", name, re.I | re.ASCII)
+                or re.search(r"-\d+-of-\d+\.gguf$|^(?:mmproj|projector|adapter|lora)[-_.]", name, re.I)
+                or type(size) is not int or not 4 <= size <= 2**40
+                or not isinstance(sha, str) or not re.fullmatch("[a-f0-9]{64}", sha)):
+            continue
+        plans.append(dict(repo=repo, group=group, file=name, revision=meta["sha"],
+                          size=size, sha256=sha, license=license_id,
+                          path=f"Models/{group}/{sha[:12]}-{name}"))
+    return sorted(plans, key=lambda p: p["size"])
+
+
+def hub_install(root, approved, progress):
+    if not isinstance(approved, dict):
+        raise ValueError("Review the selected file first.")
+    with LOCK:
+        for plan in hub_files(approved.get("repo"), approved.get("group")):
+            if plan == approved:
+                return _transfer(root, plan, progress, plan["repo"], plan["file"],
+                                 plan["group"], plan["path"].split("/")[-1], plan["sha256"])
+    raise ValueError("Metadata changed. Reload the files before downloading.")

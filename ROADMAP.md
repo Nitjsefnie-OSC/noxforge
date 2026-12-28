@@ -9,7 +9,7 @@ The library comes first. Hardware checks and benchmarks help choose how to run e
 | Stage | User outcome | Acceptance test |
 |---|---|---|
 | 0.2.3 · Available | Search eight file formats, inspect storage and save optional chats beside the application | Moving the folder preserves relative inventory and a saved test conversation |
-| 0.2.4 · Starter in preview | Import a model from a trusted source with an explicit destination and byte count | Check space, revision, license and digest. Resume interrupted transfers. Keep incomplete files out of the library and never replace existing weights silently |
+| 0.2.4 · Model Hub preview | Import a model from a trusted source with an explicit destination and byte count | Check space, revision, license and digest. Resume interrupted transfers. Keep incomplete files out of the library and never replace existing weights silently |
 | 0.2.5 · Hardware | Library shows a RAM snapshot (macOS total only). Windows reports dedicated and shared GPU capacity separately. Partial Linux VRAM support. AutoFit estimates RAM margins for GGUF files. Hybrid trial estimates and manual runtime selection available | Distinguish shared memory from dedicated memory. Unknown values stay unknown. Keep profiles separate per host |
 | 0.3 · Extend single-file launch | Select a GGUF, inspect the proposed runtime and start an approved local engine | Handle spaces and changed drive letters. Pass arguments without a shell. Confirm model identity, handle missing shards and stop only processes started by NoxForge |
 | 0.4 · Everyday use | Connect the library to chat, profiles and packaged desktop launchers | Start from a clean supported PC, switch models and restore the previous settings after failure |
@@ -25,7 +25,7 @@ Planning targets carry no deadline. Distributed inference, multi-agent cooperati
 **Priorité au SSD.** Les tests de performance servent à décider comment lancer une IA sur le PC branché au disque. Les versions suivantes sont des objectifs, sans date garantie.
 
 - **0.2.3 disponible** — inventaire par chemins relatifs, filtres, espace disque et conversations sauvegardées au choix sur le SSD. Cette version utilise un moteur externe.
-- **0.2.4** — premier modèle Qwen en préversion. Étendre le catalogue et télécharger avec contrôle de la licence, de la taille et de l’empreinte. Reprendre après interruption sans écraser un fichier existant.
+- **0.2.4** — recherche de GGUF publics et filtrage par taille ou quantification. Télécharger avec contrôle de la licence, de la taille et de l’empreinte. Reprendre après interruption sans écraser un fichier existant.
 - **0.2.5** — la bibliothèque affiche la RAM au dernier scan (total uniquement sur macOS). Windows distingue mémoire vidéo dédiée et mémoire partagée. Lecture partielle de la VRAM sous Linux. AutoFit estime la marge de RAM pour les GGUF. Estimation hybride et choix manuel du moteur disponibles.
 - **0.3** — sélectionner un GGUF, vérifier ses dépendances et lancer un moteur autorisé. Tester les chemins avec espaces, les changements de lecteur et les fichiers manquants.
 - **0.4** — relier bibliothèque, profils et chat, puis simplifier le lancement sur un PC neuf.

@@ -36,6 +36,33 @@ with sync_playwright() as pw:
  p.on('pageerror',lambda e: print(e))
  p.goto('http://'+srv.host+'/#'+srv.token)
  p.wait_for_selector('#location:has-text("Models/")')
+ def fake_hub(route):
+  op=route.request.post_data_json['op']
+  if op=='hub_search':
+   route.fulfill(json=['demo/model-GGUF'])
+  elif op=='hub_files':
+   route.fulfill(json=[dict(repo='demo/model-GGUF',file=f'chat-Q{q}.gguf',size=q*2**30,
+                            license='mit',path='Models/Chat/test.gguf',revision='a'*40,
+                            sha256='c'*64) for q in (4,8)])
+  else:
+   route.abort()
+ p.route('**/api',fake_hub)
+ p.click('#hub summary')
+ p.fill('#hubQuery','demo')
+ p.press('#hubQuery','Enter')
+ p.click('#hubBrowse')
+ p.wait_for_selector('#hubEstimate:has-text("AutoFit")')
+ p.fill('#hubMax','5')
+ assert p.locator('#hubFile option').count()==1
+ p.fill('#hubQuant','Q8')
+ assert p.is_disabled('#hubGet')
+ p.fill('#hubMax','10')
+ assert p.input_value('#hubFile')=='chat-Q8.gguf'
+ p.once('dialog',lambda dialog:dialog.dismiss())
+ p.click('#hubGet')
+ p.wait_for_selector('#hubStatus:has-text("cancelled")')
+ p.unroute('**/api',fake_hub)
+ p.click('#hub summary')
  # Exercise the confirmation UI without downloading or running anything.
  p.evaluate("""() => runtimeMenu([{name:'Vulkan',tag:'fixture',cached:false,
               assets:[['runtime.zip','test-hash']]}])""")
@@ -202,11 +229,17 @@ with sync_playwright() as pw:
  demo.click('#run')
  assert 'Différences' not in demo.inner_text('#result')
  demo.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:async url=>window.copied=url}})")
+ assert '5,60 Gio' in demo.inner_text('#fitOutput')
+ demo.fill('#ram','24')
+ assert '2,40 Gio' in demo.inner_text('#fitOutput')
+ demo.click('#copyFit')
+ assert demo.evaluate('window.copied')=='https://rafael12g.github.io/noxforge/?lang=fr#fit=18,24,8'
  demo.click('#share')
  assert demo.evaluate('window.copied')=='https://rafael12g.github.io/noxforge/?lang=fr'
  demo.set_viewport_size({'width':360,'height':800})
- demo.goto((source/'docs/index.html').as_uri()+'?lang=fr')
+ demo.goto((source/'docs/index.html').as_uri()+'?lang=fr#fit=18,16,0')
  assert demo.locator('html').get_attribute('lang')=='fr'
+ assert 'dépassé' in demo.inner_text('#fitOutput')
  demo.click('#run')
  assert demo.inner_text('#result')=='Différences · 3'
  assert demo.evaluate('document.body.scrollWidth')<=360
