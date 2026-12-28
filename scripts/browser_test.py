@@ -36,6 +36,29 @@ with sync_playwright() as pw:
  p.on('pageerror',lambda e: print(e))
  p.goto('http://'+srv.host+'/#'+srv.token)
  p.wait_for_selector('#location:has-text("Models/")')
+ # Exercise the confirmation UI without downloading or running anything.
+ p.evaluate("""() => runtimeMenu([{name:'Vulkan',tag:'fixture',cached:false,
+              assets:[['runtime.zip','test-hash']]}])""")
+ p.once('dialog',lambda dialog:dialog.dismiss())
+ p.click('#getRuntime')
+ assert p.is_hidden('#runtimePanel') or p.locator('#runtimeChoice option').count()==0
+ def fake_package(route):
+  op=route.request.post_data_json["op"]
+  if op=="runtime_install":
+   route.fulfill(json="verified/llama-server.exe")
+  elif op=="inventory":
+   route.fulfill(json=dict(files=[],launcher="verified/llama-server.exe",
+                           runtimes=["verified/llama-server.exe"],free=1,total=1,skipped=0))
+  else:
+   route.abort()
+ p.route("**/api",fake_package)
+ p.once('dialog',lambda dialog:dialog.accept())
+ p.click('#getRuntime')
+ p.wait_for_selector('#transfer:has-text("Vulkan ready")')
+ assert p.input_value('#runtimeChoice')=='verified/llama-server.exe'
+ p.unroute("**/api",fake_package)
+ p.click('#scan')
+ p.wait_for_selector('#filelist:has-text("keep.gguf")')
  # Deterministic capacities, independent of runner hardware.
  p.evaluate("""() => {
   const file=(path,n)=>({path,format:'GGUF',size:n*2**30});
@@ -90,7 +113,7 @@ with sync_playwright() as pw:
  p.once('dialog',lambda d:d.accept())
  with p.expect_download() as exported:p.click('#manifest')
  baseline=exported.value.path()
- assert not {'runtimes','launcher','ram','gpus'}.intersection(json.loads(baseline.read_text()))
+ assert not {'runtimes','launcher','ram','gpus','packages'}.intersection(json.loads(baseline.read_text()))
  (folder/'missing.gguf').unlink()
  (folder/'resize.gguf').write_bytes(b'new size')
  (folder/'added.onnx').touch()

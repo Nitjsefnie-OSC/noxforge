@@ -24,7 +24,9 @@ Index eight formats including GGUF, Safetensors and ONNX on an external SSD. Com
 
 ### Run a model from the drive
 
-From the extracted folder, point NoxForge at a trusted [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) server. Replace the example path.
+**Windows x64** · Open **Start-SSD.cmd → Library → Run from SSD**. Pick CPU, Vulkan or CUDA 12.4 and click **Prepare runtime**. Check the confirmation before downloading. The [verified archives](PORTABLE.md#runtime-manager) stay on your drive for offline reuse. Preparing a runtime does not launch a server.
+
+**Manual setup on any platform** · From the extracted folder, point NoxForge at a trusted [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) server. Replace the example path.
 
 ```sh
 python3 gui.py --portable --llama-server /path/to/llama-server
@@ -71,7 +73,7 @@ For the launcher's 2,048-token context, AutoFit compares available RAM against f
 
 **Select largest hybrid candidate** suggests a CPU + GPU trial when a file exceeds the RAM-only budget. For an 18 GiB file with 16 GiB available RAM, this heuristic requires moving about 5.6 GiB of weights to the GPU. An 8 GiB card contributes at most 6.4 GiB to this estimate. Free VRAM is unknown. Shared memory and multiple cards are never added together.
 
-[Runtime Manager](PORTABLE.md#runtime-manager) lets you choose a startup-approved llama.cpp build and GPU layer count.
+[Runtime Manager](PORTABLE.md#runtime-manager) lets you choose a verified package or a startup-approved llama.cpp build and GPU layer count.
 
 ## Optional CLI benchmark · four threads or eight?
 

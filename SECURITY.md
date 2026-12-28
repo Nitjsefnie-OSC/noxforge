@@ -23,3 +23,7 @@ The GUI writes only when you choose Save locally or delete a saved copy. The SQL
 ## SSD mode
 
 With --portable the snapshot database is Workspace/chats.sqlite3 beside gui.py instead of the home directory. Only use trusted drives and machines. The inventory export contains relative filenames and volume capacity. It never grants permission to run a file. Never load unknown checkpoints solely because they appear in the list.
+
+## Runtime downloads
+
+On Windows x64, Prepare runtime can contact GitHub for a fixed list of llama.cpp archives after confirmation. The server accepts a package name only, verifies pinned SHA-256 digests and extracts into a new session directory on a trusted writable drive. Verification checks archive identity, not driver compatibility. Protect the entire application folder from untrusted writers. Launching the local server remains a separate decision.

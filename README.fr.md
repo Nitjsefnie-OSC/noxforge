@@ -24,7 +24,9 @@ Inventorie huit formats dont GGUF, Safetensors et ONNX sur ton SSD externe. Comp
 
 ### Lancer un modèle depuis le SSD
 
-Sous Windows, ouvre PowerShell dans le dossier extrait et adapte le chemin du serveur [llama.cpp](https://github.com/ggml-org/llama.cpp/releases).
+**Windows x64** · Ouvre **Start-SSD.cmd → Library → Run from SSD**. Choisis CPU, Vulkan ou CUDA 12.4, puis clique sur **Prepare runtime**. Vérifie la confirmation avant de télécharger. Les [archives vérifiées](PORTABLE.md#runtime-manager) restent sur le SSD pour une utilisation hors ligne. Le serveur ne démarre qu’après confirmation de **Launch & chat**.
+
+**Configuration manuelle facultative** · Si tu utilises les sources sous Windows, ouvre PowerShell dans le dossier extrait et adapte le chemin du serveur [llama.cpp](https://github.com/ggml-org/llama.cpp/releases).
 
 ```powershell
 py -3 gui.py --portable --llama-server "C:\IA\llama.cpp\llama-server.exe"
@@ -63,7 +65,7 @@ Pour le contexte de 2 048 tokens du lanceur, AutoFit compare la RAM disponible a
 
 **Select largest hybrid candidate** propose un essai CPU + GPU si le modèle dépasse le budget RAM seul. Pour un fichier de 18 Gio avec 16 Gio de RAM disponibles, il faudrait déplacer environ 5,6 Gio de poids vers le GPU selon cette règle. Avec 8 Gio dédiés, AutoFit en prévoit au maximum 6,4 pour les poids. C’est une estimation, pas une mesure de la VRAM libre. La mémoire partagée et les autres GPU ne sont jamais additionnés.
 
-[Runtime Manager](PORTABLE.md#runtime-manager) permet de choisir une version de llama.cpp autorisée au démarrage et le nombre de couches GPU.
+[Runtime Manager](PORTABLE.md#runtime-manager) permet de choisir une version vérifiée ou autorisée au démarrage et le nombre de couches GPU.
 
 ## Test facultatif en ligne de commande · quatre ou huit threads ?
 
