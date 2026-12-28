@@ -36,6 +36,33 @@ with sync_playwright() as pw:
  p.on('pageerror',lambda e: print(e))
  p.goto('http://'+srv.host+'/#'+srv.token)
  p.wait_for_selector('#location:has-text("Models/")')
+ def fake_hub(route):
+  op=route.request.post_data_json['op']
+  if op=='hub_search':
+   route.fulfill(json=['demo/model-GGUF'])
+  elif op=='hub_files':
+   route.fulfill(json=[dict(repo='demo/model-GGUF',file=f'chat-Q{q}.gguf',size=q*2**30,
+                            license='mit',path='Models/Chat/test.gguf',revision='a'*40,
+                            sha256='c'*64) for q in (4,8)])
+  else:
+   route.abort()
+ p.route('**/api',fake_hub)
+ p.click('#hub summary')
+ p.fill('#hubQuery','demo')
+ p.press('#hubQuery','Enter')
+ p.click('#hubBrowse')
+ p.wait_for_selector('#hubEstimate:has-text("AutoFit")')
+ p.fill('#hubMax','5')
+ assert p.locator('#hubFile option').count()==1
+ p.fill('#hubQuant','Q8')
+ assert p.is_disabled('#hubGet')
+ p.fill('#hubMax','10')
+ assert p.input_value('#hubFile')=='chat-Q8.gguf'
+ p.once('dialog',lambda dialog:dialog.dismiss())
+ p.click('#hubGet')
+ p.wait_for_selector('#hubStatus:has-text("cancelled")')
+ p.unroute('**/api',fake_hub)
+ p.click('#hub summary')
  # Exercise the confirmation UI without downloading or running anything.
  p.evaluate("""() => runtimeMenu([{name:'Vulkan',tag:'fixture',cached:false,
               assets:[['runtime.zip','test-hash']]}])""")

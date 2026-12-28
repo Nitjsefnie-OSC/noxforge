@@ -36,6 +36,16 @@ def check(folder, expected):
         assert [f["path"] for f in data["files"]] == expected
         assert {item["name"] for item in data["packages"]} == {"CPU", "Vulkan", "CUDA 12.4"}
         if os.environ.get("CHECK_RUNTIME") == "1":
+            if not expected:
+                repo = "Qwen/Qwen2.5-0.5B-Instruct-GGUF"
+                for payload in (dict(op="hub_search", query="Qwen2.5-0.5B-Instruct-GGUF"),
+                                dict(op="hub_files", repo=repo, group="Chat")):
+                    client.request("POST", "/api", json.dumps(payload),
+                                   {"Origin": "http://" + url.netloc, "X-Session": url.fragment,
+                                    "Content-Type": "application/json"})
+                    rows = json.loads(client.getresponse().read())
+                    assert isinstance(rows, list) and rows, rows
+                    print(payload["op"], len(rows))
             for plan in data["packages"]:
                 if plan["name"] not in ("CPU", "Vulkan"):
                     continue
