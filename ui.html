@@ -20,6 +20,7 @@
 <div class="metric"><span>Library size</span><strong id="weight">–</strong><p>Logical file sizes</p></div>
 <div class="metric"><span>Free space</span><strong id="space">–</strong><p id="capacity"></p></div></div>
 <p class="sub" id="hostRam" aria-live="polite"></p>
+<div class="sub" id="gpuMemory" style="white-space:pre-line;overflow-wrap:anywhere"></div>
 <div class="panel" id="ssdPanel">
 <div class="row"><h2>Run from SSD</h2><div class="controls">
 <button id="starter">Get Qwen2.5 0.5B · 491 MB</button>
@@ -422,9 +423,13 @@ function showDrive(data,demo){
  $('launch').disabled=!data.launcher||!$('weights').value;
  $('halt').hidden=!data.launcher;
  $('engineHint').textContent=data.launcher?'Choose trusted standalone GGUF weights. Stop the SSD server before switching models.':'For chat, start gui.py with --llama-server PATH. Downloads work without a runtime.';
- const {ram,...drive}=data;
+ const {ram,gpus=[],...drive}=data;
  const gib=n=>n==null?'unknown':(n/2**30).toFixed(1)+' GiB';
- $('hostRam').textContent=demo?'': 'System RAM · '+gib(ram?.available)+' available / '+gib(ram?.total)+' total · At last scan. GPU memory and model compatibility are separate.';
+ $('hostRam').textContent=demo?'': 'System RAM · '+gib(ram?.available)+' available / '+gib(ram?.total)+' total · At last scan. This does not predict model fit.';
+ $('gpuMemory').textContent=demo?'':gpus.length?
+  gpus.map(g=>g.name+' · Dedicated '+gib(g.dedicated)+' · Shared '+gib(g.shared)).join('\n')+
+  '\nDriver capacities, not free memory. Shared memory uses system RAM.':
+  'GPU memory unknown · No supported driver reading.';
  stock=drive;demoMode=demo;resetCheck();
  const totals=new Map(),files=data.files,total=files.reduce((t,r)=>t+r.size,0);
  for(const r of files)totals.set(r.group,(totals.get(r.group)||0)+r.size);

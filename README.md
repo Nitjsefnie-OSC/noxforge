@@ -6,6 +6,8 @@
 
 **[Try Drive Check in your browser](https://rafael12g.github.io/noxforge/?lang=en)** · **[Download NoxForge ZIP](https://github.com/rafael12g/noxforge/archive/refs/heads/main.zip)** · Development build · [SSD guide](PORTABLE.md) · [Français](README.fr.md) · [Roadmap](ROADMAP.md)
 
+**[Contribute without a GPU](https://github.com/rafael12g/noxforge/issues/19)** · [Verify a copy with SHA-256](https://github.com/rafael12g/noxforge/issues/20) · [★ Star NoxForge on GitHub](https://github.com/rafael12g/noxforge)
+
 [![Simulated transfer · compare the two drives](media/drive-check.svg)](https://rafael12g.github.io/noxforge/?lang=en)
 
 Index eight formats including GGUF, Safetensors and ONNX on an external SSD. Compare paths and sizes offline, then chat with a GGUF using llama.cpp. The ZIP includes the [offline demo](docs/index.html).
@@ -57,7 +59,9 @@ In **Library**, choose **Get Qwen2.5 0.5B** and review the 491 MB download, or s
 
 ### How much RAM is available on this computer?
 
-Rescan in **Library** to refresh available and total system RAM on Windows and Linux. macOS reports total RAM only. Missing readings show as `unknown`. These values stay out of exported inventories. They do not measure VRAM or predict memory use for a model and its context.
+Rescan in **Library** to refresh available and total system RAM on Windows and Linux. macOS reports total RAM only. Missing readings show as `unknown`. These values stay out of exported inventories.
+
+On Windows, each hardware adapter reported by DXGI shows dedicated video memory and shared system memory separately. Linux shows VRAM where the driver exposes `mem_info_vram_total`. Unsupported readings, including macOS, stay unknown. Shared memory uses system RAM. Do not add it to VRAM. Capacities do not predict free memory or model fit.
 
 ## Optional CLI benchmark · four threads or eight?
 
@@ -127,7 +131,7 @@ These are four connection profiles across two API formats. CI exercises simulate
 | Horizon | What you will be able to do |
 |---|---|
 | **Now** | Portable inventory, chat, search the [30-category atlas](MODELS.md), measure Ollama and compare two sweeps |
-| **Next** | Expand the verified catalog and identify dedicated and shared GPU memory |
+| **Next** | Expand the verified catalog and detect compatible local engines |
 | **Then** | Compare CPU/GPU configurations, choose a profile in a desktop chat and inspect PDFs and screenshots |
 | **Long term** | Search offline references on the SSD, exchange opt-in hardware profiles and route tasks to specialist tools |
 

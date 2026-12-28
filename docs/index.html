@@ -41,7 +41,7 @@ footer{padding-top:24px}footer p{max-width:570px;font-size:14px}
 <main>
 <nav><strong><svg width="35" height="35" viewBox="-20 -20 40 40" fill="none" stroke="currentColor" aria-hidden="true">
 <ellipse rx="18" ry="9" transform="rotate(-45)"/><ellipse rx="18" ry="9"/><ellipse rx="18" ry="9" transform="rotate(45)"/><ellipse rx="18" ry="9" transform="rotate(90)"/></svg>NoxForge</strong>
-<div class="actions"><a href="https://github.com/rafael12g/noxforge">GitHub ↗</a><button id="share"></button><button id="lang">FR</button></div></nav>
+<div class="actions"><a href="https://github.com/rafael12g/noxforge" id="repo">GitHub ↗</a><button id="share"></button><button id="lang">FR</button></div></nav>
 <header><div><small id="label"></small><h1 id="title"></h1><p id="subtitle"></p></div>
 <button class="primary" id="run"></button></header>
 <section>
@@ -100,6 +100,7 @@ function render(){
  row([tr('Model file','Fichier'),'E:','F:',tr('Status','État')]);
  for(const r of rows)row([r.file,size(r.a),size(r.b),checked?labels[r.state]:'—'],checked?['#ffa9bd','#ffbf81','#8af1d1','#b5b8cf'][r.state]:null);
  el('note').textContent=tr('Fictional files. This demo never reads your drive. Matching sizes cannot verify contents. To check your own SSD, use the Python 3.10+ app.','Fichiers fictifs. La démo ne lit jamais ton disque. Une taille identique ne garantit pas un contenu identique. Pour ton SSD, utilise l’application avec Python 3.10+.');
+ el('repo').textContent=checked?tr('★ Star on GitHub','★ Soutenir sur GitHub'):'GitHub ↗';
  el('feedback').textContent=tr('Share a test','Partager un test');
  el('download').textContent=tr('Get NoxForge ↓','Télécharger NoxForge ↓');
 }
