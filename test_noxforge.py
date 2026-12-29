@@ -3,7 +3,7 @@ import json
 import tempfile
 import threading
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest.mock import patch
@@ -21,8 +21,9 @@ class SummaryTests(unittest.TestCase):
                 patch("sys.argv", ["noxforge.py", "summary", str(path), *flags]),
                 patch.object(nx, "request", side_effect=AssertionError("offline only")),
                 redirect_stdout(io.StringIO()) as output,
+                redirect_stderr(io.StringIO()) as self.warnings,
             ):
-                nx.main()
+                self.assertIsNone(nx.main())
             self.assertEqual(path.read_bytes(), before)
             return output.getvalue()
 
@@ -81,6 +82,52 @@ class SummaryTests(unittest.TestCase):
                 ]}
                 self.assertEqual(self.run_summary(report, "--ranges").splitlines()[-1],
                                  "| 2 | 2 | 4.00 | n/a | n/a |")
+
+    def test_summary_ranges_warns_about_a_median_outside_the_samples(self):
+        def report(median, *rates, threads=4):
+            return {"protocol": 1, "model": "private-model", "arch": "private-host", "profiles": [
+                {"threads": threads, "samples": [{"tps": r} for r in rates], "median_tps": median}]}
+
+        warning = ("Warning: row 1 (threads: 4): the recorded median is outside the recorded sample range."
+                   " The table shows both as recorded.\n")
+        cases = [
+            ("above", report(99, 9, 11), warning),
+            ("below", report(1, 9, 11), warning),
+            ("zero", report(0, 9, 11), warning),
+            ("equal to the minimum", report(9, 9, 11), ""),
+            ("equal to the maximum", report(11, 9, 11), ""),
+            ("inside, another value than the middle", report(9.5, 9, 11), ""),
+            ("outside, the same after rounding", report(11.0001, 9, 11), warning),
+            ("inside, higher than the rounded maximum", report(11.004, 9, 11.0041), ""),
+            ("no samples", report(99), ""),
+            ("invalid sample", report(99, 9, "private-host"), ""),
+            ("no median", report(None, 9, 11), ""),
+            ("invalid median", report(-1, 9, 11), ""),
+            ("private thread value", report(99, 9, 11, threads="private-host"),
+             warning.replace("threads: 4", "threads: n/a")),
+        ]
+        for name, data, expected in cases:
+            with self.subTest(name):
+                self.run_summary(data, "--ranges")
+                self.assertEqual(self.warnings.getvalue(), expected)
+                self.run_summary(data)
+                self.assertEqual(self.warnings.getvalue(), "")
+
+    def test_summary_ranges_keeps_the_table_and_names_each_inconsistent_row(self):
+        report = {"protocol": 1, "profiles": [
+            {"threads": 4, "median_tps": 99, "samples": [{"tps": 9}, {"tps": 11}]},
+            {"threads": 2, "median_tps": 5, "samples": [{"tps": 5}]},
+            {"threads": 8, "median_tps": 1, "samples": [{"tps": 6}]},
+        ]}
+        self.assertEqual(self.run_summary(report, "--ranges"), (
+            "| Threads | Samples | Median tok/s | Min tok/s | Max tok/s |\n"
+            "| ---: | ---: | ---: | ---: | ---: |\n"
+            "| 4 | 2 | 99.00 | 9.00 | 11.00 |\n"
+            "| 2 | 1 | 5.00 | 5.00 | 5.00 |\n"
+            "| 8 | 1 | 1.00 | 6.00 | 6.00 |\n"
+        ))
+        self.assertEqual([line.split(":")[1] for line in self.warnings.getvalue().splitlines()],
+                         [" row 1 (threads", " row 3 (threads"])
 
     def test_invalid_report(self):
         for report in [None, {"protocol": 1}, {"protocol": 2, "profiles": [{}]},
