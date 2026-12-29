@@ -231,13 +231,13 @@ def read_report(path):
 
 def _sample_range(samples):
     if not isinstance(samples, list) or not samples:
-        return "n/a", "n/a"
+        return None
     rates = []
     for sample in samples:
         if not isinstance(sample, dict) or not _number(sample.get("tps")):
-            return "n/a", "n/a"
+            return None
         rates.append(sample["tps"])
-    return f"{min(rates):.2f}", f"{max(rates):.2f}"
+    return min(rates), max(rates)
 
 
 def summary(path, ranges=False):
@@ -251,7 +251,8 @@ def summary(path, ranges=False):
     print("| Threads | Samples | Median tok/s |"
           + (" Min tok/s | Max tok/s |" if ranges else ""))
     print("| ---: | ---: | ---: |" + (" ---: | ---: |" if ranges else ""))
-    for profile in profiles:
+    outside = []
+    for number, profile in enumerate(profiles, 1):
         threads = profile.get("threads")
         samples = profile.get("samples")
         median = profile.get("median_tps")
@@ -263,9 +264,14 @@ def summary(path, ranges=False):
             rate = f"{median:.2f}"
         row = f"| {threads} | {count} | {rate} |"
         if ranges:
-            low, high = _sample_range(samples)
-            row += f" {low} | {high} |"
+            bounds = _sample_range(samples)
+            row += f" {bounds[0]:.2f} | {bounds[1]:.2f} |" if bounds else " n/a | n/a |"
+            if bounds and rate != "n/a" and not bounds[0] <= median <= bounds[1]:
+                outside.append(f"row {number} (threads: {threads})")
         print(row)
+    for name in outside:
+        print(f"Warning: {name}: the recorded median is outside the recorded sample range."
+              " The table shows both as recorded.", file=sys.stderr)
 
 
 def main():
