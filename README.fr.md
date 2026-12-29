@@ -2,6 +2,8 @@
 
 **Tes modèles restent sur le SSD. Tu choisis sur quelle machine les lancer.** Retrouve ta collection sans télécharger les poids à chaque changement de PC. Avec un serveur llama.cpp compatible, lance un GGUF depuis le disque et discute en local.
 
+[Voir la vidéo de 18 s · en anglais, données simulées](https://rafael12g.github.io/noxforge/NoxForge-SSD.mp4)
+
 **Un GGUF de 18 Gio avec 8 Gio de VRAM ?** [Teste ton budget RAM et GPU](https://rafael12g.github.io/noxforge/?lang=fr#fit=18,16,8), ajuste les trois valeurs et partage ton estimation. Sans installation ni compte.
 
 **[Télécharger Windows x64 · préversion](https://github.com/rafael12g/noxforge/releases/download/v0.2.4-preview.1/NoxForge-Windows-x64.zip)** · **[Essayer en ligne sans installation](https://rafael12g.github.io/noxforge/?lang=fr)** · **[Télécharger les sources](https://github.com/rafael12g/noxforge/archive/refs/heads/main.zip)** · Version de développement · [Guide SSD](PORTABLE.md#français) · [English](README.md) · [Feuille de route](ROADMAP.md#français)

@@ -2,6 +2,8 @@
 
 **Keep your models on one SSD. Choose where to run them.** Move between computers without downloading the weights again. With a compatible llama.cpp server, launch a GGUF from the drive and chat locally.
 
+[Watch the 18-second overview · simulated data](https://rafael12g.github.io/noxforge/NoxForge-SSD.mp4)
+
 **An 18 GiB GGUF on an 8 GiB GPU?** [Try the RAM and VRAM calculator](https://rafael12g.github.io/noxforge/?lang=en#fit=18,16,8), adjust the three numbers and share your estimate. No installation or sign-in.
 
 **[Windows x64 preview ZIP](https://github.com/rafael12g/noxforge/releases/download/v0.2.4-preview.1/NoxForge-Windows-x64.zip)** · **[Try Drive Check in your browser](https://rafael12g.github.io/noxforge/?lang=en)** · **[Download source ZIP](https://github.com/rafael12g/noxforge/archive/refs/heads/main.zip)** · Development build · [SSD guide](PORTABLE.md) · [Français](README.fr.md) · [Roadmap](ROADMAP.md)
