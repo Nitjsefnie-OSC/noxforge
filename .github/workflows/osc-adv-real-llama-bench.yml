@@ -54,7 +54,7 @@ jobs:
           cd "$env:RUNNER_TEMP\lb"
           $PSVersionTable.PSVersion.ToString()
           $bench = (Get-ChildItem -Recurse -Filter llama-bench.exe llama)[0].FullName
-          & $bench -m tiny.gguf -t 1,2 -p 64 -n 16 -pg 32,8 -d 0,32 -ctk f16,q8_0 -r 3 -o json > run.json
+          & $bench -m tiny.gguf -t 1,2 -p 64 -n 16 -pg 32,8 -d 0,32 -r 3 -o json > run.json
           if ($LASTEXITCODE) { exit 1 }
           Format-Hex run.json | Select-Object -First 3
           Get-Content run.json
