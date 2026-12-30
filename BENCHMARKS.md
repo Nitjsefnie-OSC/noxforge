@@ -58,6 +58,8 @@ python noxforge.py import-llama llama-bench.json
 python noxforge.py import-llama examples/llama-bench.json
 ```
 
+In the folder of the portable Windows ZIP, use its own Python: `runtime\python.exe noxforge.py import-llama examples\llama-bench.json`.
+
 The report has one table for prompt processing and one for token generation, with the median, minimum and maximum tokens per second worked out from `samples_ns`. Above them stand the model type and size, the backends and the llama.cpp build. The CPU, GPU and device names, the file name, the CPU mask, the tensor overrides and the time of the test are not printed.
 
 - The fields are those of build b13678 ([source](https://github.com/ggml-org/llama.cpp/blob/8fc66207115f6d567061819b19b01c632b1d4de9/tools/llama-bench/llama-bench.cpp#L1569)). A file of another build works if it has the same fields.

@@ -87,6 +87,23 @@ class ImportTests(unittest.TestCase):
                 rows = [self.rows[0], {**self.rows[1], name: "secret"}]
                 self.assertNotIn("secret", self.refused(rows, f"Rows 1 and 2 differ in {name}"))
 
+    def test_an_unknown_field_name_is_not_repeated(self):
+        for secret in ("sk-secret-token", "/home/secret/model.gguf", "secret\nline"):
+            with self.subTest(name=secret):
+                why = self.refused([self.rows[0], {**self.rows[1], secret: 1}], "^Row 2 has 1 unknown field")
+                self.assertNotIn("secret", why)
+
+    def test_cache_types_are_plain_names(self):
+        for name in ("type_k", "type_v"):
+            for text in ("<img src=x>", "[f16](x)", "**f16**", "&lt;", "f16\\", "~~f16~~", "f16 x"):
+                with self.subTest(field=name, text=text):
+                    why = self.refused([{**self.rows[0], name: text}], f"^Row 1: {name} is not ")
+                    self.assertNotIn(text, why)
+            for text in ("f16", "bf16", "q8_0", "q4_K", "iq4_nl"):
+                with self.subTest(field=name, text=text):
+                    self.run_import([{**self.rows[0], name: text}])
+                    self.assertIn(text, self.out)
+
     def test_a_bad_row_anywhere_prints_nothing(self):
         changes = [{name: None} for name in self.rows[0]]
         changes += [{"n_threads": 0}, {"n_threads": True}, {"n_threads": 4.0}, {"n_prompt": -1},

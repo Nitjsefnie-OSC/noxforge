@@ -4,6 +4,7 @@ Fields and formats: test::get_fields and json_printer of llama.cpp b13678,
 https://github.com/ggml-org/llama.cpp/blob/8fc66207115f6d567061819b19b01c632b1d4de9/tools/llama-bench/llama-bench.cpp#L1569
 """
 import math
+import re
 import statistics
 import sys
 
@@ -19,7 +20,7 @@ FIELDS = {
     "fit_min_ctx": SIZE, "n_prompt": SIZE, "n_gen": SIZE, "n_depth": SIZE, "test_time": TEXT,
     "avg_ns": COUNT, "stddev_ns": SIZE, "avg_ts": RATE, "stddev_ts": RATE,
 }
-SHOWN = ("model_type", "backends", "build_commit", "type_k", "type_v")
+SHOWN = ("model_type", "backends", "build_commit")
 COLUMNS = ("n_prompt", "n_gen", "n_depth", "n_threads", "n_gpu_layers", "n_batch", "n_ubatch", "type_k", "type_v")
 MEASURED = ("test_time", "avg_ns", "stddev_ns", "avg_ts", "stddev_ts")
 
@@ -40,11 +41,13 @@ def _rates(number, row):
     if not isinstance(row, dict):
         raise ValueError(f"Row {number} is not a llama-bench test.")
     expected = {*FIELDS, "samples_ns", "samples_ts"}
-    for problem, names in (("lacks", expected - row.keys()), ("has unknown", row.keys() - expected)):
-        if names:
-            # The name of an unknown field comes from the file: ascii() keeps it on one line.
-            raise ValueError(f"Row {number} {problem} fields: {', '.join(ascii(n) for n in sorted(names))}. "
-                             "Expected llama-bench JSON as build b13678 writes it.")
+    build = "Expected llama-bench JSON as build b13678 writes it."
+    lacks, unknown = expected - row.keys(), row.keys() - expected
+    if lacks:
+        raise ValueError(f"Row {number} lacks fields: {', '.join(map(repr, sorted(lacks)))}. {build}")
+    if unknown:
+        # An unknown name comes from the file and may be private, so only their number is told.
+        raise ValueError(f"Row {number} has {len(unknown)} unknown field{'s' * (len(unknown) > 1)}. {build}")
     for name, kind in FIELDS.items():
         if not _valid(row[name], kind):
             raise ValueError(f"Row {number}: {name} is not {kind}.")
@@ -52,6 +55,9 @@ def _rates(number, row):
         text = row[name]
         if not text.strip() or not (text.isascii() and text.isprintable()) or set(text) & set("`|"):
             raise ValueError(f"Row {number}: {name} cannot be shown in a Markdown table.")
+    for name in ("type_k", "type_v"):
+        if not re.fullmatch(r"\w+", row[name], re.ASCII):
+            raise ValueError(f"Row {number}: {name} is not a plain type name such as f16 or q8_0.")
     tokens = row["n_prompt"] + row["n_gen"]
     if not tokens:
         raise ValueError(f"Row {number} has neither prompt nor generated tokens.")
