@@ -1,0 +1,70 @@
+name: OSC probe - real llama-bench JSON and the Windows ZIP
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_ref:
+        description: '40-character commit SHA to validate'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      LLAMA: https://github.com/ggml-org/llama.cpp/releases/download/b13678/llama-b13678-bin-win-cpu-x64.zip
+      LLAMA_SHA256: 54a63d12104ac940440d5c662f6a0f10ff42fa2b06ec927a46fa49b5372669aa
+      MODEL: https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf
+      MODEL_SHA256: 270cba1bd5109f42d03350f60406024560464db173c0e387d91f0426d3bd256d
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target_ref }}
+          persist-credentials: false
+      - name: Provenance
+        shell: bash
+        run: |
+          echo "tested_target_ref=${{ inputs.target_ref }}"
+          printf 'checked-out SHA: %s\n' "$(git rev-parse HEAD)"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Build and smoke-test the ZIP
+        run: python scripts/windows_zip.py; if ($LASTEXITCODE) { exit 1 }; python scripts/windows_smoke.py; exit $LASTEXITCODE
+        env:
+          CHECK_RUNTIME: '1'
+      - name: Get llama-bench b13678 and a tiny model
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/lb" && cd "$RUNNER_TEMP/lb"
+          curl -fsSL --retry 3 --max-time 300 -o llama.zip "$LLAMA"
+          curl -fsSL --retry 3 --max-time 300 -o tiny.gguf "$MODEL"
+          echo "$LLAMA_SHA256 *llama.zip" | sha256sum -c
+          echo "$MODEL_SHA256 *tiny.gguf" | sha256sum -c
+          7z x -y -ollama llama.zip > /dev/null
+          python -m zipfile -e "$GITHUB_WORKSPACE/NoxForge-Windows-x64.zip" portable
+      - name: Real output, redirected by Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          cd "$env:RUNNER_TEMP\lb"
+          $PSVersionTable.PSVersion.ToString()
+          $bench = (Get-ChildItem -Recurse -Filter llama-bench.exe llama)[0].FullName
+          & $bench -m tiny.gguf -t 1,2 -p 64 -n 16 -pg 32,8 -d 0,32 -ctk f16,q8_0 -r 3 -o json > run.json
+          if ($LASTEXITCODE) { exit 1 }
+          Format-Hex run.json | Select-Object -First 3
+          Get-Content run.json
+      - name: Import it with the Python of the ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/lb/portable"
+          runtime/python.exe -B noxforge.py import-llama ../run.json > ../out.md
+          cat ../out.md
+          grep -q '### Prompt processing' ../out.md
+          grep -q '### Token generation' ../out.md
+          ! grep -qi 'tiny.gguf' ../out.md
